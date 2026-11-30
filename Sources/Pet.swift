@@ -487,6 +487,8 @@ final class Pet: NSObject, NSMenuDelegate {
         if let e = NSEvent.otherEvent(with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0) { NSApp.postEvent(e, atStart: true) }   // with no mouse around (CI), the menu's tracking loop only notices the cancel on its next event
       }, forMode: .common)
       DispatchQueue.main.async { [weak self] in self?.showMenu() }; return
+    case "dive" where prof:                                                          // For testing: dive in and drop onto the window "w<number>" from above
+      if floor != nil, let f = floors.first(where: { $0.owner == text && !$0.id.hasSuffix(":x") }) { dive(to: f) }
     case "goto" where prof:                                                          // For testing (DOTBUDDY_PROF): drop it from above "x,y"
       let v = text.split(separator: ",").compactMap { Double($0) }; if v.count == 2 { pos = CGPoint(x: v[0], y: v[1]); floorID = nil; vel = .init(dx: 0, dy: 0); act = .fall }
     default: return
@@ -535,7 +537,16 @@ final class Pet: NSObject, NSMenuDelegate {
     let old = floor
     scene = sc; sceneGen &+= 1
     floors = scene.floors
-    if let o = old {
+    let gone = { (owner: String) -> Bool in owner.first == "w" && Int(owner.dropFirst()).map { !sc.order.contains($0) } == true && !sc.floors.contains { $0.owner == owner } }
+    if old == nil, let aim = airTarget(), gone(aim) {                               // In the air on the way to a window that just closed (dropping in onto it, or jumping to it):
+      targetFloor = nil; afterJump = nil; afterFloor = nil; dropOwner = nil; passThru = false   // dropping in passes behind other windows and keeps the level of that window, so it fell behind the one below
+      if case .jump = act { act = .fall; vel = .init(dx: 0, dy: 0) }
+      if prof { FileHandle.standardError.write("  target gone \(aim)\n".data(using: .utf8)!) }
+      if now - spaceChangedAt > 2.5 { startleUntil = now + 0.7 }; fallInFront()
+    }
+    if let o = old, o.kind == .window, gone(o.owner) {
+      windowGone(o.owner, closed: true, t: now)                                     // Its window is no longer on screen at all: same as the ride query finding it gone
+    } else if let o = old {
       let back = floors.first(where: { $0.owner == o.owner && abs($0.y - pos.y) < 3 && pos.x >= $0.x0 - 3 * scale && pos.x <= $0.x1 + 3 * scale })
       if back != nil, graceUntil > 0 { graceUntil = 0; if prof { FileHandle.standardError.write("  GRACE back\n".data(using: .utf8)!) } }
       if back == nil, coverGrace(o) { floors.append(o) }                            // Covered by a window brought to the front: wait in place a moment (it may come right back)
@@ -1184,7 +1195,7 @@ final class Pet: NSObject, NSMenuDelegate {
         if let id = targetFloor, id.hasPrefix("climb:") { targetFloor = nil; act = .climb(String(id.dropFirst(6)), pos.x < (floors.first { $0.id == String(id.dropFirst(6)) }?.mid ?? pos.x) ? 1 : -1); break }
         floorID = targetFloor; targetFloor = nil; landUntil = t + 0.14; dustT0 = t
         let pounced = pounceBoost > 0, got = caught; pounceBoost = 0; caught = false
-        if floor == nil { act = .fall }
+        if floor == nil { act = .fall; fallInFront() }                               // The spot it jumped to is gone (its window closed mid-jump, before a rescan noticed): fall where it can be seen
         else if pounced {                                                          // Sometimes it really catches it
           act = .react(got ? .star : (Bool.random() ? .dizzy : .squish), t, got ? 1.2 : 0.9)
           if chatty >= 2, showing == nil, t - lastChat > 4, got || Bool.random() { say(line(got ? .caught : .missed, ctx), t) }
@@ -1391,16 +1402,7 @@ final class Pet: NSObject, NSMenuDelegate {
   var rideOff = CGVector.zero, placeT = 0.0, dragMouse: CGPoint?                                         // Window position updates arrive sparsely; only the visible position chases the real position with a short delay so it doesn't stutter (drawing ahead made it jitter on slow drags)
   func applyRide(o: String, info: [String: Any]?, el: Double, t: Double) {
     guard let info, info[kCGWindowIsOnscreen as String] as? Bool == true, let b = info[kCGWindowBounds as String] as? [String: CGFloat], let H = screenFrames.first?.height else {
-      rideOwner = ""; floorID = nil; vel = .init(dx: 0, dy: 0); act = .fall
-      floors.removeAll { $0.owner == o }                                          // So it doesn't stand again on the floor of a vanished window
-      lastFloors = 0; sceneActiveUntil = t + 3                                    // Re-measure right away
-      if t - spaceChangedAt < 2.5 {                                               // Vanished due to a desktop switch: don't get startled, land gently
-        if chatty >= 2, showing == nil, t - lastChat > 6, Double.random(in: 0...1) < 0.5 { say(any(T(["어? 화면이 바뀌었네", "여기는 어디지?", "슝~ 이사 왔다", "새 책상이다!"], ["Huh? New screen!", "Where am I?", "Whoosh~ we moved!", "Ooh, a new desk!"])), t) }
-      } else {
-        startleUntil = t + 0.7; fallInFront()
-        if info == nil, chatty > 0, showing == nil, t - lastChat > 4 { say(line(.startle, ctx), t) }   // The window closed
-      }
-      return
+      windowGone(o, closed: info == nil, t: t); return
     }
     let r = CGRect(x: b["X"] ?? 0, y: H - (b["Y"] ?? 0) - (b["Height"] ?? 0), width: b["Width"] ?? 0, height: b["Height"] ?? 0)
     guard rideOwner == o else { rideOwner = o; rideRect = r; return }
@@ -1425,6 +1427,32 @@ final class Pet: NSObject, NSMenuDelegate {
       shiftFloors(o, dx, dy); if dy > 0 { pos.y = min(pos.y, rideRect.maxY - 1) }; return
     }
     shiftRide(o, dx, dy, t, smooth: true)
+  }
+  /// The window it stands or hangs on is gone (closed, hidden, minimized, or another desktop came up). Noticed either by the ride query (every second)
+  /// or by a rescan, whichever comes first; right after landing the rescan often came first and the pet fell at the desktop level, behind the window
+  /// that was behind (closing a KakaoTalk window over Safari just after it landed, 2026-11-30)
+  func windowGone(_ o: String, closed: Bool, t: Double) {
+    rideOwner = ""; floorID = nil; vel = .init(dx: 0, dy: 0); act = .fall
+    floors.removeAll { $0.owner == o }                                            // So it doesn't stand again on the floor of a vanished window
+    lastFloors = 0; sceneActiveUntil = t + 3                                      // Re-measure right away
+    if prof { FileHandle.standardError.write("  window gone \(o) closed=\(closed)\n".data(using: .utf8)!) }
+    if t - spaceChangedAt < 2.5 {                                                 // Vanished due to a desktop switch: don't get startled, land gently
+      if chatty >= 2, showing == nil, t - lastChat > 6, Double.random(in: 0...1) < 0.5 { say(any(T(["어? 화면이 바뀌었네", "여기는 어디지?", "슝~ 이사 왔다", "새 책상이다!"], ["Huh? New screen!", "Where am I?", "Whoosh~ we moved!", "Ooh, a new desk!"])), t) }
+    } else {
+      startleUntil = t + 0.7; fallInFront()
+      if closed, chatty > 0, showing == nil, t - lastChat > 4 { say(line(.startle, ctx), t) }   // The window closed
+    }
+  }
+  /// The window the pet is in the air on its way to: the one it drops in onto, or the floor a jump ends on ("w123", or nil)
+  func airTarget() -> String? {
+    switch act {
+    case .fall: return dropOwner
+    case .jump:
+      guard var id = targetFloor ?? afterFloor else { return nil }
+      if id.hasPrefix("climb:") { id = String(id.dropFirst(6)) }
+      return id.split(separator: ":").first.map(String.init)
+    default: return nil
+    }
   }
   /// The window it stood on closed, hid (Esc, ⌘W, ⌘H) or minimized: fall in front of all windows, like after being let go.
   /// At the plain fall level it dropped to the desktop level at once and vanished behind the windows that were behind it (or the app that came forward), then walked out at the bottom (2026-11-23)
