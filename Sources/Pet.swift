@@ -639,7 +639,10 @@ final class Pet: NSObject, NSMenuDelegate {
     let widgets = nearMe(floors.filter(\.widget))                             // Visible widget or window top edge, starting with the screen the user is looking at
     humming = false
     // After playing up high for a while, go down (about half up, half down): walk to the nearest real corner and hop down. If it lands on another window, it goes down again next time
-    if here.widget, upSince > 0, t - upSince > upLimit, mood != .sleep || r < 0.3 {
+    let onDock = here.owner == "dock"
+    let upDone = here.widget && upSince > 0 && t - upSince > upLimit && (mood != .sleep || r < 0.3)
+    let dockDone = onDock && dockSince > 0 && (t - dockSince > dockLimit || mood == .sleep)
+    if upDone || dockDone {
       let edges = [(here.x0 + halfW, here.edgeL), (here.x1 - halfW, here.edgeR)].filter(\.1).map(\.0)
       let sorted = edges.sorted { abs($0 - pos.x) < abs($1 - pos.x) }                // Nearer end 65%, farther end 35%, so it doesn't always come down at the same place
       if let e = sorted.count > 1 && Double.random(in: 0...1) < 0.35 ? sorted[1] : sorted.first { act = .walkOff(e); return }
@@ -648,14 +651,14 @@ final class Pet: NSObject, NSMenuDelegate {
     }
     switch mood {
     case .sleep:                                                         // Nearby widget or window tops are the bed (half the time it just sleeps on the floor); random among the few nearest
-      if !here.widget, r < 0.45, pickTargets(widgets, by: { -self.dist($0) }).contains(where: { goVia($0, dive: false) }) {} else { act = .sleep }
+      if !here.widget, r < 0.45, pickTargets(widgets.filter { $0.owner != "dock" }, by: { -self.dist($0) }).contains(where: { goVia($0, dive: false) }) {} else { act = .sleep }
     case .wait, .ask:
       if r < 0.4 { act = .cheer; actUntil = t + .random(in: 4...8) } else { wander(t) }
     case .free:                                                          // Without an agent: mostly strolling, humming and sitting on edges, occasionally going up
       wander(t)
     case .work:
-      if !here.widget, r < 0.4, t - downSince > 25, pickTargets(widgets, by: { ($0.x1 - $0.x0) - self.dist($0) * 0.8 }).contains(where: { goVia($0, dive: false) }) {}   // After playing on the floor a while, pick one of a few wide, nearby top edges as a desk
-      else if r < 0.5 { act = .work; actUntil = t + .random(in: 10...25) }
+      if !here.widget, r < 0.4, t - downSince > 25, pickTargets(widgets.filter { $0.owner != "dock" }, by: { ($0.x1 - $0.x0) - self.dist($0) * 0.8 }).contains(where: { goVia($0, dive: false) }) {}   // After playing on the floor a while, pick one of a few wide, nearby top edges as a desk (not the Dock)
+      else if r < 0.5, !onDock { act = .work; actUntil = t + .random(in: 10...25) }
       else { wander(t) }
     }
   }
@@ -698,6 +701,8 @@ final class Pet: NSObject, NSMenuDelegate {
     let cands = nearMe(floors).filter { $0.id != here.id && !$0.id.hasSuffix(":x") && near($0) && ($0.x1 - $0.x0) >= halfW * 2 + 20
       && (!wantDown || $0.y < here.y - 20) && (blocked[$0.owner] ?? 0) < now }.shuffled()
     var order = cands.filter { !recentOwners.contains($0.owner) && $0.owner != here.owner } + cands.filter { recentOwners.contains($0.owner) || $0.owner == here.owner }
+    let docks = order.filter { $0.owner == "dock" }; order.removeAll { $0.owner == "dock" }   // The Dock only now and then, and after everything else
+    if let d = docks.first, Double.random(in: 0...1) < 0.3 { order.append(d) }
     // The window you're working in (front-most) goes first, unless the pet was just there: it likes to be where you are
     let front = scene.order.first.map { "w\($0)" }
     if let i = order.firstIndex(where: { $0.owner == front }), !recentOwners.contains(order[i].owner), order[i].owner != here.owner { order.insert(order.remove(at: i), at: 0) }
@@ -794,6 +799,9 @@ final class Pet: NSObject, NSMenuDelegate {
   var diveT0 = 0.0, dropIn = false, migrating = false
   var pocketSince = 0.0, pocketFloor = ""
   var upSince = 0.0, downSince = 0.0, upLimit = 60.0                             // When up on a window or widget / when down on the floor / limit for staying up
+  /// On the Dock the pet is in front of every window, so it covers the bottom of whatever you're working in. It only passes by there:
+  /// it comes down after 6~14 seconds, doesn't sleep or work there, and goes there less often (it stayed 36~50 seconds, typing, measured 2026-11-30)
+  var dockSince = 0.0, dockLimit = 10.0
   var mouseScr = -1, mouseScrSince = 0.0, lastScrCheck = 0.0, nextMigrate = 0.0
   var screenLocked = false, displaysAsleep = false, escapes: [Double] = []
   var resting: Bool { screenLocked || displaysAsleep }
@@ -1075,6 +1083,7 @@ final class Pet: NSObject, NSMenuDelegate {
       }
       if f.widget { if upSince == 0 { upSince = t; upLimit = .random(in: 30...80) } }
       else if upSince != 0 || downSince == 0 { upSince = 0; downSince = t }
+      if f.owner == "dock" { if dockSince == 0 { dockSince = t; dockLimit = .random(in: 6...14) } } else { dockSince = 0 }
     }
     stepCall(t)
     followScreen(t)
