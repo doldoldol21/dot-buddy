@@ -63,7 +63,7 @@ Clicking the pet marks everything as seen. A finished session keeps its "done" s
 
   You can replace this with your own command per agent (see [Configuration](#configuration)).
 - **Characters.** Six original pixel characters (Dumpling, Acorn, Sprout, Cloud, Candle, Pebble), each with its own lines and effects. Draw your own, or drop a character someone sent you (a zip, folder or PNG) on the pet to install it: see [CHARACTERS.md](CHARACTERS.md).
-- **Community characters.** Install characters other people drew from the menu (Character → **More Characters…**), or browse the [gallery](https://dot-buddy.github.io/characters/), and share yours with a pull request to [dot-buddy/characters](https://github.com/dot-buddy/characters).
+- **Community characters.** Install characters other people drew from the menu (Character → **More Characters…**), or browse the [gallery](https://dot-buddy.github.io/characters/), and share yours with a pull request to [dot-buddy/characters](https://github.com/dot-buddy/characters). Installed ones stay up to date with the update check.
 - **Codex pets.** Pets made for the Codex app (`pet.json` + 8×9 spritesheet) load as-is from `~/.codex/pets/`. A downloaded Codex pet zip works too: drop it on the pet without unzipping.
 - **Share as GIF.** Character → **Save This Character as GIF** puts a short looping GIF of the one on screen in Downloads, ready to post.
 - **Accessories.** On special days it dresses up, like an easter egg: a party hat for the launch (until February 25, 2027), a Santa hat and a little snow in December, and something to say on Christmas and New Year's Day. **Turn Off Accessories** in the menu stops it.
@@ -162,7 +162,7 @@ Other agents report their state through the CLI that ships inside the app (see [
 ### Privacy
 
 - **Read-only.** It never writes to `~/.claude`, never edits hooks, settings, `CLAUDE.md` or MCP config, and never adds anything to your agent's context.
-- **No network unless you allow updates.** On first launch it asks whether to check for updates. If you say yes, it looks at this repo's latest release on github.com every 6 hours and sends nothing but its version (User-Agent). Otherwise it never connects anywhere, except when you open **More Characters…**, which reads the community list from [dot-buddy/characters](https://github.com/dot-buddy/characters). `build.sh` downloads the fonts at build time.
+- **No network unless you allow updates.** On first launch it asks whether to check for updates. If you say yes, it looks at this repo's latest release on github.com every 6 hours and sends nothing but its version (User-Agent). If you installed characters from **More Characters…**, the same check reads the community list and downloads any of them that changed there. Otherwise it never connects anywhere, except when you open **More Characters…**, which reads the community list from [dot-buddy/characters](https://github.com/dot-buddy/characters). `build.sh` downloads the fonts at build time.
 - **What shows on screen.** Bubbles show session names and terminal tab titles, never file paths, commands or your questions. If you share your screen, those names are visible; set Chattiness to Off or quit the app before presenting.
 - Its own files live in `~/Library/Application Support/DotBuddy/` (characters, `tools.json`, state files written by `--report`).
 

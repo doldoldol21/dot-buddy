@@ -2344,6 +2344,7 @@ final class Pet: NSObject, NSMenuDelegate {
   }
   func checkForUpdates(manual: Bool) {
     UD.set(Date().timeIntervalSince1970, forKey: "lastUpdateCheck")
+    refreshPacks()
     if manual { say(T("업데이트 확인할게요…", "Checking for updates…"), now) }
     DispatchQueue.global(qos: .utility).async { [weak self] in
       let r = latestRelease()
@@ -2462,6 +2463,21 @@ final class Pet: NSObject, NSMenuDelegate {
         guard let self else { return }
         if ok { NSWorkspace.shared.activateFileViewerSelecting([target]); self.cheerUntil = self.now + 1.2 }
         self.say(ok ? T("다운로드 폴더에 저장했어요!", "Saved to Downloads!") : T("GIF를 못 만들었어요", "Couldn't make the GIF"), self.now)
+      }
+    }
+  }
+  /// Characters from More Characters follow the list: with each update check, a pack whose files changed there is downloaded again
+  /// (a fix such as where the hat goes reaches people who installed it earlier). Quiet; the one on screen is redrawn
+  func refreshPacks() {
+    DispatchQueue.global(qos: .utility).async { [weak self] in
+      let got = refreshCommunityPacks()
+      guard !got.isEmpty else { return }
+      DispatchQueue.main.async {
+        guard let self else { return }
+        ALL_CHARAS = mergeCharas(loadCustomCharas())
+        self.chara = findChara(self.chara.id); self.lastKey = ""; self.resize()
+        self.community?.refresh()
+        if self.prof { FileHandle.standardError.write("  packs updated \(got)\n".data(using: .utf8)!) }
       }
     }
   }

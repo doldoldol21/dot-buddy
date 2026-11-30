@@ -389,6 +389,9 @@ struct Main {
       case .failure(let e): print(describe(e)); exit(1)
       }
     }
+    if a.count >= 2 && a[1] == "--community-refresh" {                            // what the update check does for packs from the list: prints the ids it updated
+      print(String(decoding: try! JSONSerialization.data(withJSONObject: refreshCommunityPacks()), as: UTF8.self)); return
+    }
     if a.count >= 3 && a[1] == "--community-remove" {                             // --community-remove <id>: what Remove in More Characters does (to the Trash)
       switch removeCommunityPack(a[2]) {
       case .success(let id): print(id); return

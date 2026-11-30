@@ -4,6 +4,8 @@
 // the index from raw.githubusercontent.com, shows each pack with its preview, and on Install downloads only the files the
 // index lists for that pack (chara.json and motion PNGs), checks every file's size and SHA-256 against the index, and puts
 // the pack in the characters folder. A pack is plain data: the same loader and size limits as any pack you add by hand.
+// Once a pack came from the list, the app's update check (every few hours, only with updates on) also reads the index and
+// brings that pack up to the list's version, the same way Update does (refreshCommunityPacks).
 import AppKit
 import CryptoKit
 
@@ -175,6 +177,19 @@ func installCommunityPack(_ p: CommunityPack, dir: URL = CHARAS_DIR) -> Result<S
     return .failure(.bad("it doesn't load"))
   }
   return .success("pack:" + p.id)
+}
+
+/// Bring packs installed from the list up to the version the list has (call off the main thread). A folder the user made, a pack
+/// no longer in the list and a pack that is already current are left alone, and nothing is fetched when no pack came from the list.
+/// Returns the character ids that changed ("pack:<id>")
+func refreshCommunityPacks(dir: URL = CHARAS_DIR) -> [String] {
+  let fm = FileManager.default
+  let have = Set(((try? fm.contentsOfDirectory(atPath: dir.path)) ?? []).filter { validCommunityID($0) && fm.fileExists(atPath: dir.appendingPathComponent($0).appendingPathComponent(COMMUNITY_MARKER).path) })
+  guard !have.isEmpty, case .success(let ps) = communityIndex() else { return [] }
+  return ps.filter { have.contains($0.id) && communityState($0, dir: dir) == .updatable }.compactMap {
+    if case .success(let id) = installCommunityPack($0, dir: dir) { return id }
+    return nil
+  }
 }
 
 // ---------- Installing a character someone handed you ----------
@@ -362,6 +377,8 @@ final class CommunityWindow: NSObject, NSWindowDelegate {
     load()
   }
   func windowWillClose(_ n: Notification) { onClose?() }
+  /// Redraw the rows after packs changed behind the window (the update check refreshed one)
+  func refresh() { if !busy, !packs.isEmpty { rebuild() } }
   @objc func openGuide() { NSWorkspace.shared.open(URL(string: "https://github.com/\(COMMUNITY_REPO)/blob/main/" + T("README.ko.md", "README.md"))!) }
   @objc func openGallery() { NSWorkspace.shared.open(URL(string: COMMUNITY_SITE + T("ko/", ""))!) }
 

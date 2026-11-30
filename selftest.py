@@ -403,6 +403,20 @@ with tempfile.TemporaryDirectory() as td:
         return {p["id"]: p["description"] for p in json.loads(out)}
     ko, en = described("ko"), described("en")
     check("커뮤니티 — 설명은 보는 사람 언어로(없으면 기본)", (ko["liked"], en["liked"] == li["packs"][0]["description"], ko[ids[0]] == li["packs"][0]["description"]), ("한국어 소개", True, True))
+    # the update check brings packs from the list up to date: a changed file in the list is downloaded again, once; a folder the user made is left alone
+    import hashlib
+    up = os.path.join(td, "up"); shutil.copytree(FIXTURE, up); ui = json.load(open(os.path.join(up, "index.json")))
+    cj = os.path.join(up, ids[0], "chara.json"); m = json.load(open(cj)); m["hat"] = False; json.dump(m, open(cj, "w"))
+    blob = open(cj, "rb").read()
+    for f in ui["packs"][0]["files"]:
+        if f["name"] == "chara.json": f.update(sha256=hashlib.sha256(blob).hexdigest(), size=len(blob))
+    json.dump(ui, open(os.path.join(up, "index.json"), "w"))
+    c5 = os.path.join(td, "c5"); community(base, c5, "--community-install", ids[0])
+    r1 = community("file://" + up + "/", c5, "--community-refresh")[1]
+    r2 = community("file://" + up + "/", c5, "--community-refresh")[1]
+    got_hat = json.load(open(os.path.join(c5, ids[0], "chara.json"))).get("hat")
+    r3 = community("file://" + up + "/", mine, "--community-refresh")[1]
+    check("커뮤니티 — 받은 캐릭터는 목록의 새 버전으로 저절로(내 폴더는 그대로)", (json.loads(r1), json.loads(r2), got_hat, json.loads(r3), os.listdir(os.path.join(mine, ids[0]))), (["pack:" + ids[0]], [], False, [], []))
     rr, _ = community(base, mine, "--community-remove", ids[0])                         # Remove: never a folder the user made
     r4, out4 = community(base, ch, "--community-remove", ids[0])
     st4 = [p["state"] for p in json.loads(community(base, ch, "--community-list")[1]) if p["id"] == ids[0]]
