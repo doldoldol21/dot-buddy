@@ -286,14 +286,14 @@ final class Pet: NSObject, NSMenuDelegate {
     case .jump:                                                                     // When jumping to a window above, keep the current level until the top edge is cleared (rises hidden behind the front window), then use the level above that window
       guard let tf = targetFloor.flatMap({ id in floors.first { $0.id == id } }) ?? afterFloor.flatMap({ id in floors.first { $0.id == id } }) else { return }
       if pos.y < tf.y - 2 { return }
+      if hidesBehind(tf.owner) { return }                                           // Jumping down (off the Dock or a window): keep the front level until the body is clear of the windows it would go behind (it vanished at the take-off, 2026-12-01)
       owner = tf.owner
     case .hang(let o, _): owner = o
     case .fall:                                                                     // While falling: guess the floor it will land on and use that level, so it doesn't pop in or out when front/back order flips at touchdown
       if handFall && !passThru { return }                                           // While falling after release, keep the held level (in front of all windows). Dropping to the desktop level made it vanish behind windows (released inside a window, it goes straight behind that window). On landing, switch to that floor's level
       let x = pos.x + vel.dx * 0.15
       guard let f = floors.filter({ $0.y <= pos.y + 0.5 && x >= $0.x0 + 4 && x <= $0.x1 - 4 && (dropOwner == nil || $0.owner == dropOwner || $0.kind == .base) }).max(by: { $0.y < $1.y }) else { return }
-      let body = CGPoint(x: pos.x, y: pos.y + 7 * scale)                           // Seen now but behind a window at that floor's level: keep this level until it falls clear of that window.
-      if wallsInFront(of: f.owner).contains(where: { $0.contains(body) }), !frontWalls().contains(where: { $0.contains(body) }) { return }   // Switching at once made it vanish mid-air behind a window that sat behind the one it jumped from (2026-11-24)
+      if hidesBehind(f.owner) { return }                                            // Seen now but behind a window at that floor's level: keep this level until it falls clear of that window. Switching at once made it vanish mid-air behind a window that sat behind the one it jumped from (2026-11-24)
       if f.owner != fallOwner || force { fallOwner = f.owner; stackFor(f.owner) }
       return
     case .drag, .dive, .slide, .descend: return                                     // Other mid-air actions are left unchanged (decided on landing)
@@ -341,6 +341,13 @@ final class Pet: NSObject, NSMenuDelegate {
     if owner == "dock" { return [] }
     if owner.first == "w", let n = Int(owner.dropFirst()), let i = scene.order.firstIndex(of: n) { return Array(scene.walls[..<i]) }
     return scene.walls
+  }
+  /// Taking this owner's level now would put part of the body behind a window it is in front of at the current level.
+  /// The whole body, not just its center: with only the center the head went behind the window above the Dock as it stepped off (2026-12-01)
+  func hidesBehind(_ owner: String) -> Bool {
+    let body = CGRect(x: pos.x - halfW * 0.6, y: pos.y + 2 * scale, width: halfW * 1.2, height: 10 * scale)
+    let cur = frontWalls()
+    return wallsInFront(of: owner).contains { $0.intersects(body) && !cur.contains($0) }
   }
   func frontWalls() -> [CGRect] {
     if let n = stackedOn, let i = scene.order.firstIndex(of: n) { return Array(scene.walls[..<i]) }
@@ -994,6 +1001,8 @@ final class Pet: NSObject, NSMenuDelegate {
     // 1) Invisible: four or more of the five body points are covered by a front window or on no screen, for over 3 seconds
     let hiddenPts = coveredPoints()
     if hiddenPts >= 4 { if hInvisibleSince == 0 { hInvisibleSince = t } else if t - hInvisibleSince > 3 { hLog("invisible", "\(String(format: "%.1f", t - hInvisibleSince))s covered=\(hiddenPts)/5", t) } } else { hInvisibleSince = 0 }
+    // 1b) Hidden mid-air: jumping or falling (not dropping in behind a window on purpose) with part of the body behind a window; the Dock take-off went behind the window above it (2026-12-01)
+    if (name == "jump" || name == "fall") && !passThru && !handFall && hiddenPts >= 2 { hLog("air-hidden", "covered=\(hiddenPts)/5 lvl=\(window.level.rawValue) dock=\(dockLevel)", t) }
     // 2) Frozen in mid-air: no floor (and not falling, jumping, dragging, etc.) for 1 second, or falling but staying in place for over 1 second
     let airborne = ["fall", "jump", "drag", "dive", "climb", "descend", "hang", "slide", "sneak"].contains(name)
     if floor == nil && (!airborne || hypot(pos.x - hAirPos.x, pos.y - hAirPos.y) < 0.5) {
