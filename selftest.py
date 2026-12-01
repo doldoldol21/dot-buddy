@@ -341,6 +341,14 @@ with tempfile.TemporaryDirectory() as td:
     r1 = subprocess.run([BIN, "--demo-gif", g1, "chara:mandu"], capture_output=True, timeout=60)
     r2 = subprocess.run([BIN, "--demo-gif", g2, "chara:no-such-one"], capture_output=True, timeout=60)
     check("GIF of one character", (r1.returncode, os.path.exists(g1) and open(g1, "rb").read(6) in (b"GIF89a", b"GIF87a"), r2.returncode, os.path.exists(g2)), (0, True, 1, False))
+    # EVENTS.md pictures: the same six characters as above, but dressed (so each differs from the plain one and from the other)
+    ev = {}
+    for s in ("party", "santa"):
+        ev[s] = os.path.join(td, f"e-{s}.gif")
+        subprocess.run([BIN, "--demo-gif", ev[s], f"event:{s}"], capture_output=True, timeout=60)
+    body = lambda f: open(f, "rb").read() if os.path.exists(f) else b""
+    dims = lambda f: tuple(int.from_bytes(body(f)[i:i + 2], "little") for i in (6, 8))   # logical screen size: an unknown scene would fall back to the 720×360 hero
+    check("event GIFs — dressed, not the plain characters", (dims(ev["party"]), dims(ev["santa"]), len({body(g), body(ev["party"]), body(ev["santa"])})), ((720, 200), (720, 200), 3))
 
 # English: with an English system language, no Hangul gets mixed into the mutterings and notification text
 import re

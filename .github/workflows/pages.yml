@@ -5,7 +5,7 @@ name: Project page
 on:
   push:
     branches: [main]
-    paths: ["README.md", "README.ko.md", "docs/**", "scripts/site.py", ".github/workflows/pages.yml"]
+    paths: ["README.md", "README.ko.md", "EVENTS.md", "EVENTS.ko.md", "docs/**", "scripts/site.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

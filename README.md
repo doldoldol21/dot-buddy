@@ -10,6 +10,7 @@
 docs/media/demo.gif and demo.ko.gif are a real screen recording (macOS screencapture, then ffmpeg to GIF).
 The rest is drawn by the app itself: `bin/DotBuddy --demo-gif docs/media/hero.gif hero`
 (DOTBUDDY_LANG=ko for hero.ko.gif) and `--demo-gif docs/media/characters.gif characters`.
+EVENTS.md: `--demo-gif docs/media/event-santa.gif event:santa` and `event:party` (run with an empty DOTBUDDY_CHARAS so only the built-ins draw).
 -->
 <p align="center">
   <img src="docs/media/demo.gif" alt="On a real desktop: the pet types on a laptop on top of a terminal window while the session works, says the session is done when you switch to another window, and clicking the bubble brings back that exact terminal tab" width="720">
@@ -66,7 +67,7 @@ Clicking the pet marks everything as seen. A finished session keeps its "done" s
 - **Community characters.** Install characters other people drew from the menu (Character → **More Characters…**), or browse the [gallery](https://dot-buddy.github.io/characters/), and share yours with a pull request to [dot-buddy/characters](https://github.com/dot-buddy/characters). Installed ones stay up to date with the update check.
 - **Codex pets.** Pets made for the Codex app (`pet.json` + 8×9 spritesheet) load as-is from `~/.codex/pets/`. A downloaded Codex pet zip works too: drop it on the pet without unzipping.
 - **Share as GIF.** Character → **Save This Character as GIF** puts a short looping GIF of the one on screen in Downloads, ready to post.
-- **Accessories.** On special days it dresses up, like an easter egg: a party hat for the launch (until February 25, 2027), a Santa hat and a little snow in December, and something to say on Christmas and New Year's Day. **Turn Off Accessories** in the menu stops it.
+- **Accessories.** On special days it dresses up, like an easter egg: a party hat for the launch (until February 25, 2027), a Santa hat and a little snow in December, and something to say on Christmas and New Year's Day. See [Events](EVENTS.md) for what's on now. **Turn Off Accessories** in the menu stops it.
 - **Sound, if you want it.** Off by default. Turn on **Play a Sound When Done** in the menu for a short system sound when a session finishes or asks something.
 - **Today's count.** The top of the menu shows how many tasks finished today.
 - **Bilingual.** Follows the system language; switch between English and Korean from the menu.

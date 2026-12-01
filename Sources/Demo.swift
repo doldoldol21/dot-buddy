@@ -91,7 +91,23 @@ func demoGIF(_ out: String, scene: String) -> Bool {
       }
       frames.append(st.frame())
     }
-  case let s where s.hasPrefix("chara:"):                                         // one character: idle → walk → work → cheer → wave, for the community gallery
+  case "event:party", "event:santa":                                              // EVENTS.md: the six built-ins dressed for the day (santa also gets the snow)
+    let santa = scene == "event:santa"
+    let ids = ["mandu", "acorn", "sprout", "cloud", "candle", "pebble"], st = Stage(720, 200, floorY: 36)
+    let acts = ["idle", "wave", "hum", "cheer", "work", "happy"]
+    for i in 0..<Int(FPS * 6) {
+      let t = Double(i) / FPS
+      st.backdrop()
+      for (k, id) in ids.enumerated() {
+        let ch = findChara(id), m = acts[(k + Int(t / 1.5)) % acts.count]
+        var p = packPose(ch, m, t + Double(k) * 0.3)
+        if m == "work" { p.laptop = Int(t * 6) % 2 }
+        if santa { p.santa = true; p.snow = (t / 4.5 + Double(k) * 0.17).truncatingRemainder(dividingBy: 1) } else { p.party = true }
+        st.pet(ch, p, x: 60 + k * 120, footY: st.floorY)
+      }
+      frames.append(st.frame())
+    }
+  case let s where s.hasPrefix("chara:"):                                       // one character: idle → walk → work → cheer → wave, for the community gallery
     let id = String(s.dropFirst(6))
     let bare = { (s: String) in s.replacingOccurrences(of: "pack:", with: "").replacingOccurrences(of: "custom:", with: "") }
     guard ALL_CHARAS.contains(where: { $0.id == id || bare($0.id) == bare(id) }) else { return false }   // a pack can stand in for a built-in of the same name

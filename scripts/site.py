@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the project page (GitHub Pages) from README.md and README.ko.md.
+"""Build the project page (GitHub Pages) from README.md and README.ko.md, and the events page from EVENTS.md and EVENTS.ko.md.
 
     python3 scripts/site.py [out_dir]      # default _site
 
@@ -19,7 +19,12 @@ ROOT = Path(__file__).resolve().parent.parent
 PAGES = [  # (source, output dir relative to the site, lang, title)
     ("README.md", "", "en", "Dot Buddy: a pixel desktop pet for your coding agents (macOS)"),
     ("README.ko.md", "ko/", "ko", "도트 친구 (Dot Buddy): 코딩 에이전트를 지켜보는 macOS 도트 데스크톱 펫"),
+    ("EVENTS.md", "events/", "en", "Events · Dot Buddy"),
+    ("EVENTS.ko.md", "ko/events/", "ko", "이벤트 · 도트 친구"),
 ]
+SUB = {src: sub for src, sub, _, _ in PAGES}
+# The same page in the other language: README.md ↔ README.ko.md, EVENTS.md ↔ EVENTS.ko.md
+TWIN = {src: (src.replace(".ko.md", ".md") if src.endswith(".ko.md") else src[:-3] + ".ko.md") for src, _, _, _ in PAGES}
 
 
 def render(md: str) -> str:
@@ -54,8 +59,8 @@ def fix(body: str, prefix: str) -> str:
             return m[0]
         path, _, frag = u.partition("#")
         frag = "#" + frag if frag else ""
-        if path in ("README.md", "README.ko.md"):
-            return f'{attr}="{prefix}{"ko/" if path == "README.ko.md" else ""}{frag}"'
+        if path in SUB:
+            return f'{attr}="{prefix}{SUB[path]}{frag}"'
         if path.startswith("docs/media/"):
             return f'{attr}="{prefix}{path}"'
         kind = "tree" if path.endswith("/") or "." not in path.rsplit("/", 1)[-1] else "blob"
@@ -71,9 +76,9 @@ TEMPLATE = """<!doctype html>
 <title>{title}</title>
 <meta name="description" content="{desc}">
 <link rel="canonical" href="{url}">
-<link rel="alternate" hreflang="en" href="{SITE}">
-<link rel="alternate" hreflang="ko" href="{SITE}ko/">
-<link rel="alternate" hreflang="x-default" href="{SITE}">
+<link rel="alternate" hreflang="en" href="{SITE}{en_sub}">
+<link rel="alternate" hreflang="ko" href="{SITE}{ko_sub}">
+<link rel="alternate" hreflang="x-default" href="{SITE}{en_sub}">
 <link rel="icon" href="{prefix}docs/media/icon.png">
 <meta property="og:type" content="website">
 <meta property="og:title" content="{title}">
@@ -119,6 +124,7 @@ footer {{ max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; border-top:
 <header>
   <a class="name" href="{prefix}{home}"><img src="{prefix}docs/media/icon.png" alt="">{brand}</a>
   <nav>
+    <a href="{prefix}{events}">{events_label}</a>
     <a href="{prefix}{other}">{other_label}</a>
     <a class="long" href="https://github.com/{REPO}/releases/latest">{download}</a>
     <a href="https://github.com/{REPO}">GitHub</a>
@@ -147,12 +153,15 @@ def main():
         lead = re.search(r"<p[^>]*><strong>(.*?)</strong></p>", body, re.S)
         desc = html.escape(html.unescape(re.sub(r"<[^>]+>", "", lead[1])).strip()) if lead else title
         ko = lang == "ko"
+        twin = SUB[TWIN[src]]
         page = TEMPLATE.format(
             lang=lang, title=html.escape(title), desc=desc, url=SITE + sub, SITE=SITE, REPO=REPO, prefix=prefix, body=body,
             home="ko/" if ko else "", brand="도트 친구" if ko else "Dot Buddy",
-            other="" if ko else "ko/", other_label="English" if ko else "한국어",
+            other=twin, other_label="English" if ko else "한국어",
+            en_sub=twin if ko else sub, ko_sub=sub if ko else twin,
+            events="ko/events/" if ko else "events/", events_label="이벤트" if ko else "Events",
             download="내려받기" if ko else "Download",
-            foot="이 페이지는 README.ko.md 에서 자동으로 만들어져요." if ko else "This page is built from README.md automatically.")
+            foot=f"이 페이지는 {src} 에서 자동으로 만들어져요." if ko else f"This page is built from {src} automatically.")
         (out / sub).mkdir(parents=True, exist_ok=True)
         (out / sub / "index.html").write_text(page)
     shutil.copytree(ROOT / "docs/media", out / "docs/media")
