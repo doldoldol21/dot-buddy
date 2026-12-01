@@ -2412,16 +2412,21 @@ final class Pet: NSObject, NSMenuDelegate {
       }
     }
   }
-  /// Automatic install waits until no agent is working or waiting on you, then swaps and relaunches.
-  /// Someone who keeps agents busy all day never gets that quiet moment, so after waiting INSTALL_WAIT it installs anyway
+  /// Automatic install waits for a quiet moment on screen: no bubble or notice up and the pet not in your hand, then swaps and relaunches (about a second).
+  /// It used to wait until no agent was working or asking, which for someone running agents all day meant the three-hour fallback every time (0.3.43 sat
+  /// found but not installed for hours, 2026-12-01). Sessions are files, so a relaunch picks up the working ones again. Unread notices can stay up for a long
+  /// time, so after INSTALL_WAIT it installs anyway
   var idleWaitSince = 0.0
-  static let INSTALL_WAIT = 3.0 * 3600
+  static let INSTALL_WAIT = 3600.0
+  var updateQuiet: Bool {
+    if case .drag = act { return false }
+    return showing == nil && notices.isEmpty
+  }
   func installWhenIdle() {
     guard availableUpdate != nil, !updating, UD.bool(forKey: "autoUpdate") else { idleWaitSince = 0; return }   // turned off while waiting: drop the pending install
-    let busy = list.contains(where: { $0.mood == .work || $0.mood == .ask }) || showing != nil || !notices.isEmpty   // any session still working or asking (the pet's own mood shows only the most urgent one)
     if idleWaitSince == 0 { idleWaitSince = Date().timeIntervalSince1970 }
-    if busy, Date().timeIntervalSince1970 - idleWaitSince < Pet.INSTALL_WAIT {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 300) { [weak self] in self?.installWhenIdle() }; return
+    if !updateQuiet, Date().timeIntervalSince1970 - idleWaitSince < Pet.INSTALL_WAIT {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.installWhenIdle() }; return
     }
     idleWaitSince = 0
     installUpdateNow()
