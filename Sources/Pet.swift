@@ -1912,7 +1912,7 @@ final class Pet: NSObject, NSMenuDelegate {
   }
   func hideNotice() { if prof, showing != nil { FileHandle.standardError.write("  bubble notice-hide t=\(String(format: "%.2f", now))\n".data(using: .utf8)!) }; showing = nil; noticeWin.orderOut(nil) }
   /// Bubble placement: above the head by default. If there's no room above, beside the pet (right, else left) with the tail toward the pet; returns the required tail direction
-  func bubbleSlot(_ size: CGSize, gap: CGFloat? = nil, prefer: Int? = nil, force: Bool = false) -> (CGPoint, Int) {   // prefer: the side currently shown; if that side is still free, keep it (so it doesn't alternate between above and beside due to size differences)
+  func bubbleSlot(_ size: CGSize, gap: CGFloat? = nil, prefer: Int? = nil, force: Bool = false, keepY: CGFloat? = nil) -> (CGPoint, Int) {   // keepY: where a shown bubble is now; beside the pet it keeps that row (head or body) while it stays free   // prefer: the side currently shown; if that side is still free, keep it (so it doesn't alternate between above and beside due to size differences)
     let head = headY + (gap ?? 2 * ds)
     let fr = screenFrames.first(where: { $0.contains(CGPoint(x: pos.x, y: max(pos.y, $0.minY + 1))) }) ?? screenFrames.first ?? .zero
     let v = NSScreen.screens.first(where: { $0.frame == fr })?.visibleFrame ?? fr
@@ -1929,7 +1929,10 @@ final class Pet: NSObject, NSMenuDelegate {
     func at(_ side: Int) -> CGPoint? {                                               // Free spots among those
       if side == 0 { return clear(CGRect(origin: above, size: size)) ? above : nil }
       let x = side < 0 ? rx : lx
-      return [hi, lo].map { CGPoint(x: x, y: $0) }.first { clear(CGRect(origin: $0, size: size)) }
+      // The row it is on first: walking along the screen bottom under windows that end just above, the head's bob made the head row touch
+      // their bottom edge every other step, and the bubble jumped between the head and body rows (2026-12-01)
+      let rows = keepY.map { k in abs(k - lo) < abs(k - hi) ? [lo, hi] : [hi, lo] } ?? [hi, lo]
+      return rows.map { CGPoint(x: x, y: $0) }.first { clear(CGRect(origin: $0, size: size)) }
     }
     // Pull it onto the screen; when every spot in a corner was blocked it went off screen and got cut off
     func fit(_ p: CGPoint) -> CGPoint { CGPoint(x: min(max(p.x, fr.minX + 4), fr.maxX - size.width - 4), y: min(max(p.y, fr.minY + 2), v.maxY - size.height)) }
@@ -1962,7 +1965,7 @@ final class Pet: NSObject, NSMenuDelegate {
     let k = textDot / CGFloat(RENDER_M)
     let airborne: Bool = { switch act { case .jump, .fall, .drag, .dive, .slide, .roll: return true; default: return false } }()   // While rolling, the image rotates and head height keeps changing   // While jumping or falling, above and side were blocked and freed, so it alternated
     let hold = now - (sideAt[ObjectIdentifier(win)] ?? -9) < 1.5
-    var (o, side) = bubbleSlot(win.frame.size, prefer: sp.side, force: airborne || hold)
+    var (o, side) = bubbleSlot(win.frame.size, prefer: sp.side, force: airborne || hold, keepY: win.isVisible ? win.frame.minY : nil)
     if side != sp.side, let img = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: side, check: sp.check, reveal: sp.reveal, tail: tailDX(o, win.frame.size, side)) {
       sp.side = side; sp.tail = tailDX(o, win.frame.size, side); spec = sp; healthBubbleSide(win, side); sideAt[ObjectIdentifier(win)] = now
       view.image = img; view.needsDisplay = true
@@ -1992,7 +1995,7 @@ final class Pet: NSObject, NSMenuDelegate {
     let shown = win.isVisible, prefer = shown ? spec?.side : nil                  // A newly appearing bubble doesn't follow the side of the previous bubble
     let airborne: Bool = { switch act { case .jump, .fall, .drag, .dive, .slide, .roll: return true; default: return false } }()
     let hold = shown && now - (sideAt[ObjectIdentifier(win)] ?? -9) < 1.5
-    var (o, side) = bubbleSlot(size, prefer: prefer, force: shown && (airborne || hold))
+    var (o, side) = bubbleSlot(size, prefer: prefer, force: shown && (airborne || hold), keepY: shown ? win.frame.minY : nil)
     if side != sp.side, let im = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: side, check: sp.check, reveal: sp.reveal) {
       img = im; sp.side = side
       size = NSSize(width: CGFloat(img.width) * k, height: CGFloat(img.height) * k)
