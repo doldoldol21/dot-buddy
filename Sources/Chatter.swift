@@ -118,6 +118,7 @@ struct Ctx {
 }
 /// Mutterings that show each character's personality (mixed in when idle)
 let CHARA_LINES: [String: [String]] = [
+  "pip": T(["점 하나로 충분해", "동글동글~", "마침표 찍을까?", "콕 찍어 둘게"], ["One dot is enough", "Round and round~", "Time for a full stop?", "I'll dot that down"]),
   "mandu": T(["김 빠지겠다~", "속이 꽉 찼어!", "따끈따끈해", "찜기 생각난다…"], ["Losing my steam~", "Stuffed and happy!", "Warm and toasty", "I miss my steamer..."]),
   "acorn": T(["모자 삐뚤어졌나?", "데구르르~", "다람쥐는 무서워…", "가을 냄새 좋다"], ["Is my cap crooked?", "Rolly rolly~", "Squirrels scare me...", "Smells like autumn"]),
   "sprout": T(["물 한 모금만…", "햇볕 좋다~", "쑥쑥 크는 중!", "잎이 간질간질해"], ["Just a sip of water...", "Sunshine feels nice~", "Growing, growing!", "My leaves tickle"]),

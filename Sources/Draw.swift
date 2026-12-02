@@ -64,6 +64,8 @@ func charaFX(_ cv: inout Canvas, _ id: String, _ p: Pose, _ w: Int, _ X: (Int) -
   case ("sprout", 2):                                                   // A flower blooms
     if k > 0.15 { px(12, 1, "#ffcf3f"); for (i, j) in [(11, 1), (13, 1), (12, 0), (12, 2)] { px(i, j, "#f59ab8") } }
     else { px(12, 2, "#b8e690") }
+  case ("pip", 2):                                                      // Three little dots pop up one by one: done…
+    for (n, i) in [8, 12, 16].enumerated() where k > 0.1 + Double(n) * 0.15 { px(i, 2, "#5fa8e0"); px(i + 1, 2, "#5fa8e0"); px(i, 3, "#5fa8e0"); px(i + 1, 3, "#5fa8e0") }
   case ("mandu", 2), ("mandu", 1):                                      // Puffs of steam on done, a sigh of steam on error
     for c in 0..<(p.fx == 2 ? 3 : 1) {
       let i = [12, 8, 16][c], j0 = 9 - Int(k * 10) - c * 2
@@ -80,7 +82,7 @@ func charaFX(_ cv: inout Canvas, _ id: String, _ p: Pose, _ w: Int, _ X: (Int) -
 // ---------- Dot canvas ----------
 let CW = 32, CH = 40, GY = 38               // Canvas size, the row the feet touch
 let RGB_SPACE = CGColorSpaceCreateDeviceRGB()
-let KIND_SIZE: [Kind: (Int, Int)] = [.mandu: (16, 12), .acorn: (13, 12), .sprout: (14, 12), .cloud: (17, 11), .candle: (12, 14), .pebble: (16, 10)]   // Body width and height
+let KIND_SIZE: [Kind: (Int, Int)] = [.pip: (15, 14), .mandu: (16, 12), .acorn: (13, 12), .sprout: (14, 12), .cloud: (17, 11), .candle: (12, 14), .pebble: (16, 10)]   // Body width and height
 let KIND_TOP: [Kind: Int] = [.mandu: 1, .acorn: 3, .sprout: 5, .candle: 7, .pebble: 4]                                                              // Rows above the body (room for the speech bubble and badge)
 struct Canvas {
   var px = [UInt32](repeating: 0, count: CW * CH)
@@ -207,6 +209,9 @@ func draw(_ ch: Chara, _ p: Pose) -> Canvas {
       let x = Double(c) + 0.5, y = Double(r) + 0.5
       var ok: Bool
       switch ch.kind {
+      case .pip:                                                           // One round dot
+        let dx = (x - Double(w) / 2) / (Double(w) / 2), dy = (y - Double(h) / 2) / (Double(h) / 2)
+        ok = dx * dx + dy * dy <= 1
       case .mandu:                                                         // Round dome with a flat bottom
         let dx = (x - Double(w) / 2) / (Double(w) / 2), dy = (y - Double(h)) / Double(h)
         ok = pow(abs(dx), 2.0) + pow(abs(dy), 1.7) <= 1

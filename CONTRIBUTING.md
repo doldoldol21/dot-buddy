@@ -83,7 +83,7 @@ Everything is plain Swift and AppKit compiled with `swiftc`. There is no Xcode p
 | `scripts/contributors.py`, `tests/test_contributors.py` | The contributors list in the READMEs, updated after every merge and once a day |
 | `scripts/release-notes.py`, `tests/test_release_notes.py` | Release notes from the commits since the last tag |
 | `tests/fixtures/community/` | One pack and its index entry, for the self-test of downloading community characters. The packs themselves and their checks live in [dot-buddy/characters](https://github.com/dot-buddy/characters) |
-| `charas/chars.py`, `charas/pix.py` | Generator for the six built-in high-res character packs |
+| `charas/chars.py`, `charas/pix.py` | Generator for the seven built-in high-res character packs |
 | `build.sh` | Build, font download, app bundle, ad-hoc signing. It installs to `~/Applications` unless you pass `APP=…`, so use `APP=/tmp/Dot.app ./build.sh` while you have a release build installed |
 | `install.sh` | The one-line installer (latest signed release, no Gatekeeper prompt) |
 | `selftest.py` | The self-test |

@@ -143,15 +143,16 @@ The middle column is when the motion is used. The right column is what the app l
 
 `"$DOTBUDDY" --motions` prints this table from the code.
 
-## The six built-in characters
+## The seven built-in characters
 
-Dumpling, Acorn, Sprout, Cloud, Candle and Pebble are original designs. `charas/chars.py` in this repository draws them as 26×26 packs (bold outlines, three-step shading, 33 motions). `build.sh` puts them inside the app (`Contents/Resources/charas`) as `mandu`, `acorn`, `sprout`, `cloud`, `candle` and `pebble`, and the app uses them instead of the small code-drawn defaults. A pack with the same name in your character folder takes priority. If you build without `python3`, you get the small versions.
+Pip, Dumpling, Acorn, Sprout, Cloud, Candle and Pebble are original designs. `charas/chars.py` in this repository draws them as 26×26 packs (bold outlines, three-step shading, 33 motions). `build.sh` puts them inside the app (`Contents/Resources/charas`) as `pip`, `mandu`, `acorn`, `sprout`, `cloud`, `candle` and `pebble`, and the app uses them instead of the small code-drawn defaults. A pack with the same name in your character folder takes priority. If you build without `python3`, you get the small versions.
 
 ```bash
-python3 -I charas/chars.py <folder> --sheet   # the six packs + an overview sheet _all.png
+python3 -I charas/chars.py <folder> --sheet   # the seven packs + an overview sheet _all.png
 ```
 
 - To change a shape, edit the character class in `chars.py` (`body`, `back`, `front`). To add motions, edit `Chara.frames`. Run `build.sh` again to redraw the packs inside the app. A PNG you edited by hand overrides the built-in one if you put it in your character folder under the same name.
+- Pip (`pip`) is Dot Buddy's mascot: one round blue dot. A new install starts with it.
 - `height` is 24, so they share a dot size with other packs. While working, the app adds the laptop and the `work` drawing supplies the hands.
 - Each character has its own lines (`CHARA_LINES` in `Sources/Chatter.swift`).
 - On errors and completions each character gets its own 2.5-second effect (rain and a rainbow for Cloud, smoke and a flare for Candle, falling leaves and a flower for Sprout, and so on; see `charaFX`). Preview: `"$DOTBUDDY" --fx-sheet /tmp/fx.png`.
@@ -161,7 +162,7 @@ python3 -I charas/chars.py <folder> --sheet   # the six packs + an overview shee
 The fastest way is to export a built-in character's automatic motions as a pack and redraw them.
 
 ```bash
-"$DOTBUDDY" --export-pack ~/Library/Application\ Support/DotBuddy/charas/my-acorn acorn   # mandu, acorn, sprout, cloud, candle, pebble
+"$DOTBUDDY" --export-pack ~/Library/Application\ Support/DotBuddy/charas/my-acorn acorn   # pip, mandu, acorn, sprout, cloud, candle, pebble
 "$DOTBUDDY" --charas                                      # characters that loaded, with frame counts per motion
 "$DOTBUDDY" --motion-sheet /tmp/sheet.png pack:my-acorn   # one row per motion, drawn the way the pet draws it
 ```

@@ -13,7 +13,7 @@ func rgba(_ hex: String, _ a: Double = 1) -> UInt32 {
 let INK = rgba("#2b2222"), CHEEK = rgba("#f08f9a"), WHITE = rgba("#ffffff")
 
 // ---------- Characters ----------
-enum Kind { case mandu, acorn, sprout, cloud, candle, pebble, custom }
+enum Kind { case pip, mandu, acorn, sprout, cloud, candle, pebble, custom }
 /// A loaded dot sprite (assumed to face right). eyes = the eye cells that blink (x, y, w, h)
 struct Sprite { let w: Int, h: Int, px: [UInt32], eyes: [(Int, Int, Int, Int)]; var motions: [String: Motion] = [:]; var bodyH = 0; var hat: Hat = .auto }   // bodyH: key used when matching sizes (body height without the margin for raised arms)
 /// Where a special-day hat goes (chara.json "hat"): found on the head, none (`false`, for a flame, leaf or steam on top), or the dot in idle.png where the hat's brim sits (`[x, y]`)
@@ -270,7 +270,7 @@ func loadCharas(in dir: URL) -> [Chara] {
   return out
 }
 var ALL_CHARAS: [Chara] = CHARAS
-/// If a pack with the same name (charas/<id>/) exists, use it instead of the default character drawn in code (build.sh bundles six high-quality ones in the app)
+/// If a pack with the same name (charas/<id>/) exists, use it instead of the default character drawn in code (build.sh bundles seven high-quality ones in the app)
 /// Find a character by saved id: a pack and the default character with the same name stand in for each other (the chosen character carries over if the pack is removed or added)
 func findChara(_ id: String) -> Chara {
   let bare = { (s: String) in s.replacingOccurrences(of: "pack:", with: "").replacingOccurrences(of: "custom:", with: "") }
@@ -282,6 +282,7 @@ func mergeCharas(_ packs: [Chara]) -> [Chara] {
   return packFirst + CHARAS.filter { !ids.contains($0.id) } + packs.filter { p in !packFirst.contains { $0.id == p.id } }
 }
 let CHARAS: [Chara] = [
+  Chara(id: "pip", name: T("핍", "Pip"), kind: .pip, body: rgba("#8fd0ff"), light: rgba("#d4efff"), shade: rgba("#5fa8e0"), line: rgba("#1f3554"), accent: rgba("#f1958a")),   // the mascot, first so a new install starts with it
   Chara(id: "mandu", name: T("만두", "Dumpling"), kind: .mandu, body: rgba("#f8f1e4"), light: rgba("#ffffff"), shade: rgba("#e2d2b6"), line: rgba("#9a8468"), accent: rgba("#f2a6a0")),
   Chara(id: "acorn", name: T("도토리", "Acorn"), kind: .acorn, body: rgba("#e3ad72"), light: rgba("#f5d3a4"), shade: rgba("#c88b50"), line: rgba("#6e4527"), accent: rgba("#8d5a35")),
   Chara(id: "sprout", name: T("새싹 화분", "Sprout"), kind: .sprout, body: rgba("#e0855a"), light: rgba("#f2ab86"), shade: rgba("#c26a44"), line: rgba("#7a3e26"), accent: rgba("#7cc46a")),

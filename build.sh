@@ -51,7 +51,7 @@ if [ ! -f bin/fonts/Galmuri7.ttf ] || [ ! -f bin/fonts/Galmuri9.ttf ] || [ ! -f 
   rm -rf "$tmp"
 fi
 
-# Six high-resolution default character packs (original, drawn by charas/chars.py) — drawn into bin/charas and put inside the app (Resources/charas).
+# Seven high-resolution default character packs (original, drawn by charas/chars.py) — drawn into bin/charas and put inside the app (Resources/charas).
 # Not written to the user folder (~/Library/Application Support/DotBuddy/charas) (only identical copies that an old build put there are removed below)
 if command -v python3 >/dev/null 2>&1; then
   if [ ! -f bin/charas/.built ] || [ charas/chars.py -nt bin/charas/.built ] || [ charas/pix.py -nt bin/charas/.built ]; then

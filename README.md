@@ -63,7 +63,7 @@ Clicking the pet marks everything as seen. A finished session keeps its "done" s
   | Anything else (kitty, VS Code, …) | Brings the app to the front |
 
   You can replace this with your own command per agent (see [Configuration](#configuration)).
-- **Characters.** Six original pixel characters (Dumpling, Acorn, Sprout, Cloud, Candle, Pebble), each with its own lines and effects. Draw your own, or drop a character someone sent you (a zip, folder or PNG) on the pet to install it: see [CHARACTERS.md](CHARACTERS.md).
+- **Characters.** Seven original pixel characters (the mascot Pip, Dumpling, Acorn, Sprout, Cloud, Candle, Pebble), each with its own lines and effects. Draw your own, or drop a character someone sent you (a zip, folder or PNG) on the pet to install it: see [CHARACTERS.md](CHARACTERS.md).
 - **Community characters.** Install characters other people drew from the menu (Character → **More Characters…**), or browse the [gallery](https://dot-buddy.github.io/characters/), and share yours with a pull request to [dot-buddy/characters](https://github.com/dot-buddy/characters). Installed ones stay up to date with the update check.
 - **Codex pets.** Pets made for the Codex app (`pet.json` + 8×9 spritesheet) load as-is from `~/.codex/pets/`. A downloaded Codex pet zip works too: drop it on the pet without unzipping.
 - **Share as GIF.** Character → **Save This Character as GIF** puts a short looping GIF of the one on screen in Downloads, ready to post.
@@ -188,7 +188,7 @@ DOTBUDDY=dotbuddy   # or the full path inside the app
 
 ## Custom characters
 
-<p align="center"><img src="docs/media/characters.gif" alt="The six built-in characters: Dumpling, Acorn, Sprout, Cloud, Candle and Pebble" width="720"></p>
+<p align="center"><img src="docs/media/characters.gif" alt="The seven built-in characters: Pip, Dumpling, Acorn, Sprout, Cloud, Candle and Pebble" width="720"></p>
 
 Get characters other people drew from right-click → Character → **More Characters…** ([gallery](https://dot-buddy.github.io/characters/); a downloaded zip can be dropped on the pet too).
 

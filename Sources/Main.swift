@@ -261,7 +261,7 @@ struct Main {
       return
     }
     if a.count >= 3 && a[1] == "--make-icon" {
-      // app icon: a slime on a grass-green rounded square
+      // app icon: Pip, the mascot, on a grass-green rounded square
       try? FileManager.default.createDirectory(atPath: a[2], withIntermediateDirectories: true)
       for base in [16, 32, 128, 256, 512] {
         for k in [1, 2] {
@@ -273,8 +273,8 @@ struct Main {
           ctx.interpolationQuality = .none
           var p = Pose(); p.eyes = .happy
           if let img = draw(CHARAS[0], p).image() {
-            let cell = CGFloat(S) * 0.84 / 22
-            ctx.draw(img, in: CGRect(x: CGFloat(S) / 2 - cell * 16, y: CGFloat(S) * 0.2 - cell * 1.5, width: cell * CGFloat(CW), height: cell * CGFloat(CH)))
+            let cell = CGFloat(S) * 0.74 / 22
+            ctx.draw(img, in: CGRect(x: CGFloat(S) / 2 - cell * 16, y: CGFloat(S) * 0.2 - cell * 1.0, width: cell * CGFloat(CW), height: cell * CGFloat(CH)))
           }
           if let img = ctx.makeImage() { writePNG(img, "\(a[2])/icon_\(base)x\(base)\(k == 2 ? "@2x" : "").png") }
         }
@@ -282,7 +282,7 @@ struct Main {
       return
     }
     if a.count >= 4 && a[1] == "--export-pack" {
-      // pack sample: --export-pack <folder> <character id (mandu·acorn·…)>
+      // pack sample: --export-pack <folder> <character id (pip·mandu·acorn·…)>
       guard let ch = (CHARAS + loadCustomCharas()).first(where: { $0.id == a[3] }) else { print(T("캐릭터 없음: \(a[3]) — ", "No such character: \(a[3]) — ") + (CHARAS + loadCustomCharas()).map(\.id).joined(separator: ", ")); exit(1) }
       print(exportPack(ch, to: URL(fileURLWithPath: a[2])).joined(separator: " ")); return
     }

@@ -272,11 +272,11 @@ with tempfile.TemporaryDirectory() as packs:                                    
     check("잘못 만든 꾸러미 — 죽지 않음", (r.returncode, ids), (0, ["pack:eyes", "pack:fps"]))
     r = subprocess.run([BIN, "--motion-sheet", os.path.join(packs, "s.png"), "pack:fps"], capture_output=True, timeout=20, env=dict(os.environ, DOTBUDDY_CHARAS=packs))
     check("잘못 만든 꾸러미 — 음수 fps 로 그려도 안 죽음", r.returncode, 0)
-with tempfile.TemporaryDirectory() as packs:                                    # six high-resolution default character packs: the generator draws them and the app reads them all
+with tempfile.TemporaryDirectory() as packs:                                    # seven high-resolution default character packs: the generator draws them and the app reads them all
     subprocess.run([sys.executable, "-I", os.path.join(HERE, "charas", "chars.py"), packs], capture_output=True, timeout=60)
     out = json.loads(subprocess.run([BIN, "--charas"], capture_output=True, text=True, timeout=20, env=dict(os.environ, DOTBUDDY_CHARAS=packs)).stdout)
     got = sorted((c["id"], c["size"] == [26, 26], len(c["motions"]) >= 14) for c in out["charas"])
-    check("기본 꾸러미 여섯", got, sorted((f"pack:{k}", True, True) for k in ["acorn", "candle", "cloud", "mandu", "pebble", "sprout"]))
+    check("기본 꾸러미 일곱", got, sorted((f"pack:{k}", True, True) for k in ["acorn", "candle", "cloud", "mandu", "pebble", "pip", "sprout"]))
 # Codex pet (pet.json + 8×9 sheet): export our character and read it back, and it comes out at the same size and motions. Both the character folder and CODEX_HOME/pets are read
 with tempfile.TemporaryDirectory() as td:
     home, charas = os.path.join(td, "codex"), os.path.join(td, "charas")
@@ -341,7 +341,7 @@ with tempfile.TemporaryDirectory() as td:
     r1 = subprocess.run([BIN, "--demo-gif", g1, "chara:mandu"], capture_output=True, timeout=60)
     r2 = subprocess.run([BIN, "--demo-gif", g2, "chara:no-such-one"], capture_output=True, timeout=60)
     check("GIF of one character", (r1.returncode, os.path.exists(g1) and open(g1, "rb").read(6) in (b"GIF89a", b"GIF87a"), r2.returncode, os.path.exists(g2)), (0, True, 1, False))
-    # EVENTS.md pictures: the same six characters as above, but dressed (so each differs from the plain one and from the other)
+    # EVENTS.md pictures: the same seven characters as above, but dressed (so each differs from the plain one and from the other)
     ev = {}
     for s in ("party", "santa"):
         ev[s] = os.path.join(td, f"e-{s}.gif")

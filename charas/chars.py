@@ -140,6 +140,16 @@ def tex(cv, mask, cols, col, test):
     for (x, y) in mask:
         if cv.get(x, y) in cols and test(x, y): cv.set(x, y, col)
 
+class Pip(Chara):
+    name = '핍'; name_en = 'Pip'
+    C = dict(o=hexc('#1f3554'), b=hexc('#8fd0ff'), l=hexc('#d4efff'), s=hexc('#5fa8e0'))
+    def __init__(s): s.line = s.C['o']; s.foot = hexc('#4a86c0'); s.armc = s.C['b']
+    def body(s, cv, y0, sq, ph, P):                                                # the mascot: one round dot
+        C = s.C; m = ellipse(12.5, 15.5 + y0 + sq / 2, 8.8 + sq / 2, 8.3 - sq / 2, 2.0)
+        cv.blob(m, C['b'], C['o'], C['l'], C['s'])
+        top = min(y for _, y in m)
+        return (3, 22, top, max(y for _, y in m)), (11, top + 6 + sq // 2)
+
 class Acorn(Chara):
     name = '도토리'; name_en = 'Acorn'
     C = dict(o=hexc('#2a1a12'), b=hexc('#e6ad6e'), l=hexc('#f7d6a6'), s=hexc('#c4844a'), belly=hexc('#f9e2bb'),
@@ -250,9 +260,9 @@ class Pebble(Chara):
         return (2, 23, top, 24), (11, top + 6)
 
 if __name__ == '__main__':
-    # python3 -I chars.py <charas folder> [--sheet] — writes the six packs to <folder>/<id>/ (a folder with the same name is overwritten)
+    # python3 -I chars.py <charas folder> [--sheet] — writes the seven packs to <folder>/<id>/ (a folder with the same name is overwritten)
     out = sys.argv[1]; sheet = []
-    for cls, key, eyes in ((Acorn, 'acorn', None), (Mandu, 'mandu', None), (Sprout, 'sprout', None), (Cloud, 'cloud', None), (Candle, 'candle', None), (Pebble, 'pebble', None)):
+    for cls, key, eyes in ((Pip, 'pip', None), (Acorn, 'acorn', None), (Mandu, 'mandu', None), (Sprout, 'sprout', None), (Cloud, 'cloud', None), (Candle, 'candle', None), (Pebble, 'pebble', None)):
         c = cls(); _, (ex, ey) = c.body(Cv(W, H), 0, 0, 0, {})
         sheet.append(c.save(f'{out}/{key}', [[ex, ey, 2, 3], [ex + 4, ey, 2, 3]]))
     if '--sheet' not in sys.argv: sys.exit(0)

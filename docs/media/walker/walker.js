@@ -1,5 +1,5 @@
-// Dumpling (Dot Buddy's main character) strolling along the bottom of the page.
-// Frames are the app's own drawing (DotBuddy --export-pack <dir> mandu): mandu-<motion>.png next to this file, 20×16 dots a frame.
+// Pip (Dot Buddy's mascot) strolling along the bottom of the page.
+// Frames are the app's own drawing (DotBuddy --export-pack <dir> pip): pip-<motion>.png next to this file, 19×19 dots a frame.
 // Click it and it says hi. With "reduce motion" on it just stands there.
 (() => {
   if (window.__dotBuddyWalker) return; window.__dotBuddyWalker = true;
@@ -7,10 +7,10 @@
   const ko = (document.documentElement.lang || '').startsWith('ko');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FPS = { walk: 6, idle: 2, blink: 1, wave: 5, happy: 1, cheer: 4, sit: 1, sleep: 1.5 };
-  const LINES = ko ? ['안녕!', '나는 만두야', '에이전트 일이 끝나면 알려 줄게', '맥에 데려가 줘!', '간지러워~']
-                   : ['Hi!', "I'm Dumpling", "I'll tell you when your agent is done", 'Take me to your Mac!', 'That tickles~'];
-  const FW = 20, FH = 16, img = {};
-  for (const m in FPS) { img[m] = new Image(); img[m].src = base + 'mandu-' + m + '.png'; }
+  const LINES = ko ? ['안녕!', '나는 핍이야', '에이전트 일이 끝나면 알려 줄게', '맥에 데려가 줘!', '간지러워~']
+                   : ['Hi!', "I'm Pip", "I'll tell you when your agent is done", 'Take me to your Mac!', 'That tickles~'];
+  const FW = 19, FH = 19, img = {};
+  for (const m in FPS) { img[m] = new Image(); img[m].src = base + 'pip-' + m + '.png'; }
 
   const css = document.createElement('style');
   css.textContent = `
@@ -24,7 +24,7 @@ body { padding-bottom: 72px; }                                     /* room so it
   document.head.append(css);
   const el = document.createElement('div'), spr = document.createElement('div'), bub = document.createElement('div');
   el.className = 'db-walker'; spr.className = 'db-walker-sprite'; bub.className = 'db-walker-bubble';
-  el.setAttribute('role', 'img'); el.setAttribute('aria-label', ko ? '화면 아래를 걸어 다니는 만두' : 'Dumpling walking along the bottom of the page');
+  el.setAttribute('role', 'img'); el.setAttribute('aria-label', ko ? '화면 아래를 걸어 다니는 핍' : 'Pip walking along the bottom of the page');
   el.append(bub, spr);
 
   const scale = () => (innerWidth < 600 ? 3 : 4);

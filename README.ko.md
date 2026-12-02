@@ -58,7 +58,7 @@
   | 그 밖(kitty, VS Code 등) | 그 앱을 앞으로 가져와요 |
 
   에이전트마다 내 명령으로 바꿀 수도 있어요([설정](#설정) 참고).
-- **캐릭터.** 오리지널 도트 캐릭터 여섯(만두, 도토리, 새싹 화분, 구름, 촛불, 이끼돌)이 있고, 캐릭터마다 혼잣말과 효과가 달라요. 직접 그려 넣을 수도 있고, 남이 보내 준 캐릭터(zip, 폴더, PNG)는 펫 위에 끌어 놓으면 바로 깔려요. [CHARACTERS.ko.md](CHARACTERS.ko.md)를 보세요.
+- **캐릭터.** 오리지널 도트 캐릭터 일곱(마스코트 핍, 만두, 도토리, 새싹 화분, 구름, 촛불, 이끼돌)이 있고, 캐릭터마다 혼잣말과 효과가 달라요. 직접 그려 넣을 수도 있고, 남이 보내 준 캐릭터(zip, 폴더, PNG)는 펫 위에 끌어 놓으면 바로 깔려요. [CHARACTERS.ko.md](CHARACTERS.ko.md)를 보세요.
 - **커뮤니티 캐릭터.** 다른 사람이 그린 캐릭터를 메뉴(캐릭터 → **다른 캐릭터 받기…**)에서 바로 받고, [갤러리](https://dot-buddy.github.io/characters/ko/)에서 둘러볼 수도 있어요. 내 캐릭터는 [dot-buddy/characters](https://github.com/dot-buddy/characters/blob/main/README.ko.md)에 풀 리퀘스트로 올려요. 받은 캐릭터는 업데이트 확인 때 최신으로 바뀌어요.
 - **Codex 펫.** Codex 앱용 펫(`pet.json` + 8×9 스프라이트 시트)을 `~/.codex/pets/` 에서 그대로 불러와요. 내려받은 Codex 펫 zip 은 풀지 말고 그대로 펫 위에 끌어 놓으면 돼요.
 - **GIF로 공유.** 캐릭터 → **이 캐릭터 GIF로 저장**을 누르면 지금 캐릭터가 움직이는 짧은 GIF가 다운로드 폴더에 생겨요. 그대로 올리면 돼요.
@@ -183,7 +183,7 @@ Codex CLI, Gemini CLI, Cursor, opencode, Aider 설정은 [docs/agents.md](docs/a
 
 ## 내 캐릭터 넣기
 
-<p align="center"><img src="docs/media/characters.gif" alt="기본 캐릭터 여섯: 만두·도토리·새싹 화분·구름·촛불·이끼돌" width="720"></p>
+<p align="center"><img src="docs/media/characters.gif" alt="기본 캐릭터 일곱: 핍·만두·도토리·새싹 화분·구름·촛불·이끼돌" width="720"></p>
 
 다른 사람이 그린 캐릭터는 오른쪽 클릭 → 캐릭터 → **다른 캐릭터 받기…** 에서 받아요([갤러리](https://dot-buddy.github.io/characters/ko/), 받은 zip 은 펫에 끌어다 놓아도 돼요).
 

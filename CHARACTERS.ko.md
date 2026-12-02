@@ -129,15 +129,16 @@ bin/DotBuddy --export-codex-pet ~/.codex/pets/acorn acorn
 | `star` | 반짝 | happy → idle |
 | `flinch` | 움찔 | startle → idle |
 
-## 기본 캐릭터 여섯
+## 기본 캐릭터 일곱
 
-만두·도토리·새싹 화분·구름·촛불·이끼돌은 오리지널 디자인이고, 레포의 `charas/chars.py` 가 26×26 꾸러미(굵은 테두리·3단 음영·동작 33가지)로 그려요. `build.sh` 가 이것을 `mandu`·`acorn`·`sprout`·`cloud`·`candle`·`pebble` 로 앱 안(`Contents/Resources/charas`)에 넣고, 앱은 코드로 그린 작은 기본 그림 대신 그걸 써요. 사용자 폴더에 같은 이름 꾸러미를 두면 그쪽이 이겨요(python3 없이 빌드하면 작은 그림으로 나와요).
+핍·만두·도토리·새싹 화분·구름·촛불·이끼돌은 오리지널 디자인이고, 레포의 `charas/chars.py` 가 26×26 꾸러미(굵은 테두리·3단 음영·동작 33가지)로 그려요. `build.sh` 가 이것을 `pip`·`mandu`·`acorn`·`sprout`·`cloud`·`candle`·`pebble` 로 앱 안(`Contents/Resources/charas`)에 넣고, 앱은 코드로 그린 작은 기본 그림 대신 그걸 써요. 사용자 폴더에 같은 이름 꾸러미를 두면 그쪽이 이겨요(python3 없이 빌드하면 작은 그림으로 나와요).
 
 ```bash
-python3 -I charas/chars.py <폴더> --sheet   # 여섯 꾸러미 + 전체 견본 _all.png
+python3 -I charas/chars.py <폴더> --sheet   # 일곱 꾸러미 + 전체 견본 _all.png
 ```
 
 - 모양을 고칠 땐 `chars.py` 의 캐릭터 클래스(`body`·`back`·`front`)를, 동작을 늘릴 땐 `Chara.frames` 를 고쳐요. 다시 `build.sh` 를 돌리면 앱 안의 꾸러미를 새로 그려요. 직접 고친 PNG 는 사용자 폴더에 같은 이름으로 두면 앱 안의 것을 가려요.
+- 핍(`pip`)은 도트 친구의 마스코트예요. 점 하나로 된 파란 캐릭터이고, 새로 설치하면 처음에 나와요.
 - 키(`height`)는 24라 다른 꾸러미와 점 크기가 같아요. 일하는 중엔 앱이 노트북을 얹고, `work` 그림이 손을 그려요.
 - 캐릭터마다 혼잣말이 따로 있어요(`Sources/Chatter.swift` 의 `CHARA_LINES`).
 - 에러·완료 때 캐릭터마다 다른 효과(구름 비·무지개, 촛불 연기·타오름, 새싹 낙엽·꽃 등)가 2.5초 나와요(`charaFX`). 미리보기: `bin/DotBuddy --fx-sheet /tmp/fx.png`.
@@ -147,7 +148,7 @@ python3 -I charas/chars.py <폴더> --sheet   # 여섯 꾸러미 + 전체 견본
 기본 캐릭터의 자동 동작을 꾸러미로 뽑아서 고쳐 그리는 게 제일 빨라요.
 
 ```bash
-bin/DotBuddy --export-pack ~/Library/Application\ Support/DotBuddy/charas/my-acorn acorn   # mandu·acorn·sprout·cloud·candle·pebble
+bin/DotBuddy --export-pack ~/Library/Application\ Support/DotBuddy/charas/my-acorn acorn   # pip·mandu·acorn·sprout·cloud·candle·pebble
 bin/DotBuddy --charas                                   # 불러온 캐릭터와 동작별 칸 수
 bin/DotBuddy --motion-sheet /tmp/sheet.png pack:my-acorn  # 동작마다 한 줄씩, 펫이 그리는 그대로 미리보기
 ```

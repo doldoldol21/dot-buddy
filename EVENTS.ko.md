@@ -10,7 +10,7 @@
 
 ### 크리스마스 · 12월 1~26일
 
-<p align="center"><img src="docs/media/event-santa.gif" width="720" alt="작은 눈이 내리는 가운데 산타 모자를 쓴 기본 캐릭터 여섯"></p>
+<p align="center"><img src="docs/media/event-santa.gif" width="720" alt="작은 눈이 내리는 가운데 산타 모자를 쓴 기본 캐릭터 일곱"></p>
 
 - 12월 26일까지 산타 모자를 써요.
 - 바닥에 있을 때 5분에 1분씩 작은 눈이 내려요.
@@ -18,7 +18,7 @@
 
 ### 오픈 기념 파티 · 2026년 11월 26일 ~ 2027년 2월 25일
 
-<p align="center"><img src="docs/media/event-party.gif" width="720" alt="파티 모자를 쓴 기본 캐릭터 여섯"></p>
+<p align="center"><img src="docs/media/event-party.gif" width="720" alt="파티 모자를 쓴 기본 캐릭터 일곱"></p>
 
 - 도트 친구 오픈소스 공개를 기념하는 파티 모자예요. 산타 모자를 쓰는 동안(12월 1~26일)은 잠깐 벗었다가 그 뒤에 다시 써요.
 - 가끔 파티 이야기를 해요.
