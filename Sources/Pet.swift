@@ -175,6 +175,7 @@ final class Pet: NSObject, NSMenuDelegate {
   var dropOwner: String?                                                         // Landing spot when dropping in from above (other windows' top edges along the way are passed over)
   var ballistic = false
   var thrown = false                                                             // Flying after being thrown by hand: reduced gravity and air drag so it floats along
+  var tumble = false                                                            // Fell because the floor gave way (its window closed, minimized, or shook it off): flails on the way down and always reacts on landing
   var handFall = false                                                           // Falling after release (both gentle drop and throw): in front of all windows until it lands
   var passThru = false                                                           // No room to land, so falling through behind windows and the Dock
 
@@ -1091,6 +1092,7 @@ final class Pet: NSObject, NSMenuDelegate {
       }
     } else { pocketSince = 0 }
     profile("ride") { stepRide(t) }
+    watchRide()
     stepBanner(t)
     if t - lastMoodCheck > 5 { lastMoodCheck = t; applyMood() }                       // Mood that changes with time, being away, or signal expiry
     if let f = floor {                                                             // Time spent up and down
@@ -1136,6 +1138,7 @@ final class Pet: NSObject, NSMenuDelegate {
             } else if chatty >= 2, showing == nil, t - lastChat > 4, Bool.random() { say(any(T(["짠!", "도착!", "왔다~"], ["Ta-da!", "Made it!", "I'm here~"])), t) }
             migrating = false
           }
+          else if tumbleLand(drop, t) {}
           else if spun || thrown && drop > 120 || drop > 250 && Double.random(in: 0...1) < 0.6 { act = .react(.dizzy, t, thrown ? 1.8 : 1.4); if chatty > 0, showing == nil, t - lastChat > 1.5 { say(line(.landHard, ctx), t) } }   // Dizzy after falling from a height or being thrown and falling
           else { if dropSaid, chatty > 0, showing == nil, t - lastChat > 1 { say(line(.dropped, ctx), t) }; decide() }
           dropSaid = false
@@ -1176,7 +1179,7 @@ final class Pet: NSObject, NSMenuDelegate {
       if case .fall = act, let si = screenIdx(pos),
          let base = floors.filter({ $0.owner == "s\(si)" && pos.y < $0.y - 2 }).min(by: { dist($0) < dist($1) }) {
         let fromY = fallTop; fallTop = 0; vel = .init(dx: 0, dy: 0); landUntil = t + 0.14; dustT0 = t; pos.y = base.y   // (on the floor line first: below it, body points off screen counted as covered)
-        if pos.x >= base.x0 + halfW && pos.x <= base.x1 - halfW { pos.y = base.y; floorID = base.id; decide() }
+        if pos.x >= base.x0 + halfW && pos.x <= base.x1 - halfW { pos.y = base.y; floorID = base.id; if !tumbleLand(fromY - base.y, t) { decide() } }
         else if handFall ? abs(min(max(pos.x, base.x0 + halfW), base.x1 - halfW) - pos.x) > 120 : coveredPoints() < 3,   // (also when it walked off a window and is still seen: sneaking out from behind the back window hid it, 2026-11-24)
                 let g = { (ok: [Floor]) in (ok.contains { $0.y < fromY - 40 } ? ok.filter { $0.y < fromY - 40 } : ok).min(by: { dist($0) < dist($1) }) }(   // A floor lower than where it fell from first (the nearest was often the window it had just jumped off, and it went straight back up)
                   floors.filter({ !$0.id.hasSuffix(":x") && $0.x1 - $0.x0 >= halfW * 2 + 8 && screenIdx(CGPoint(x: $0.mid, y: $0.y + 1)) == si })) {
@@ -1341,7 +1344,7 @@ final class Pet: NSObject, NSMenuDelegate {
       if floor == nil { act = .fall } else if t - t0 > dur { if poutNext { pout() } else { decide() } }
     }
     if prof, Double(DispatchTime.now().uptimeNanoseconds - swA) / 1e6 > 2 { FileHandle.standardError.write("  slow act-switch\n".data(using: .utf8)!) }
-    if case .fall = act {} else { spinning = false; fallCheckT = t; passThru = false; dropOwner = nil; ballistic = false; thrown = false; handFall = false; fallOwner = nil }
+    if case .fall = act {} else { spinning = false; fallCheckT = t; passThru = false; dropOwner = nil; ballistic = false; thrown = false; handFall = false; fallOwner = nil; tumble = false }
     if case .walkTo = act {} else { walkHop = false }
     applyStacking()
     // Prevent App Nap (power saving that slows timers of hidden apps) only while moving; jumping while covered finished in one tick and looked like teleporting
@@ -1418,7 +1421,7 @@ final class Pet: NSObject, NSMenuDelegate {
     // Shrinking fast with no mouse button down: being minimized (⌘M) or hidden, the genie animation pulls the window into the Dock.
     // Don't ride it down there (that looked like a teleport); let go and fall from where it was
     if dragMouse == nil, NSEvent.pressedMouseButtons & 1 == 0, r.width < rideRect.width * 0.8 || r.height < rideRect.height * 0.8 {
-      rideOwner = ""; floorID = nil; vel = .init(dx: 0, dy: 0); act = .fall; startleUntil = t + 0.7
+      rideOwner = ""; floorID = nil; vel = .init(dx: 0, dy: 260); act = .fall; startleUntil = t + 0.7; tumble = true
       floors.removeAll { $0.owner == o }; lastFloors = 0; sceneActiveUntil = t + 3; fallInFront()
       return
     }
@@ -1432,10 +1435,43 @@ final class Pet: NSObject, NSMenuDelegate {
     guard dx != 0 || dy != 0 else { return }
     rideUntil = t + 0.6
     if hypot(dx, dy) / CGFloat(max(el, 1.0 / 60)) > 3200 {                           // If shaken too hard, it loses its grip (falls below the floor it was moved to)
-      floorID = nil; vel = CGVector(dx: dx / CGFloat(max(el, 1.0 / 60)) * 0.4, dy: 0); act = .fall; startleUntil = t + 0.5
+      floorID = nil; vel = CGVector(dx: dx / CGFloat(max(el, 1.0 / 60)) * 0.4, dy: 0); act = .fall; startleUntil = t + 0.5; tumble = true
       shiftFloors(o, dx, dy); if dy > 0 { pos.y = min(pos.y, rideRect.maxY - 1) }; return
     }
     shiftRide(o, dx, dy, t, smooth: true)
+  }
+  /// Landing after the floor gave way: a long drop reels, a short one squashes and shakes it off. It hummed or cheered at once after falling 1000 pt (2026-12-02)
+  func tumbleLand(_ drop: CGFloat, _ t: Double) -> Bool {
+    guard tumble, drop > 120 else { return false }
+    tumble = false
+    if drop > 450 { act = .react(.dizzy, t, 1.4); if chatty > 0, showing == nil, t - lastChat > 1.5 { say(line(.landHard, ctx), t) } }
+    else { act = .react(.squish, t, 0.7) }
+    return true
+  }
+  var rideWatch: DispatchSourceTimer?, rideWatchNum: UInt32 = 0
+  /// While it stands or hangs on a window (awake), look at just that window 10 times a second off main (about 0.1 ms each) and wake the ride query the moment
+  /// the window closes, hides or moves. On the slow standing tick the ride query ran once a second, so it stood in the air up to 0.4 s after its window closed (2026-12-02)
+  func watchRide() {
+    var owner = floor?.owner; if case .hang(let o, _) = act { owner = o }
+    let num = owner.flatMap { $0.first == "w" ? UInt32($0.dropFirst()) : nil } ?? 0
+    let want: UInt32 = mood != .sleep && !screenLocked && !displaysAsleep ? num : 0
+    guard want != rideWatchNum else { return }
+    rideWatch?.cancel(); rideWatch = nil; rideWatchNum = want
+    guard want != 0 else { return }
+    var last: [String: CGFloat]?, first = true
+    let tm = DispatchSource.makeTimerSource(queue: sceneQ)
+    tm.schedule(deadline: .now() + 0.1, repeating: 0.1, leeway: .milliseconds(30))
+    tm.setEventHandler { [weak self] in
+      let info = (CGWindowListCopyWindowInfo([.optionIncludingWindow], CGWindowID(want)) as? [[String: Any]])?.first
+      let b = info?[kCGWindowIsOnscreen as String] as? Bool == true ? info?[kCGWindowBounds as String] as? [String: CGFloat] : nil
+      let changed = !first && b != last; last = b; first = false
+      guard changed else { return }
+      DispatchQueue.main.async {
+        guard let self, self.rideWatchNum == want else { return }
+        self.lastRide = 0; if self.rate > 0.05 { self.tick() }                     // Already on a fast tick: the next one queries
+      }
+    }
+    tm.resume(); rideWatch = tm
   }
   /// The window it stands or hangs on is gone (closed, hidden, minimized, or another desktop came up). Noticed either by the ride query (every second)
   /// or by a rescan, whichever comes first; right after landing the rescan often came first and the pet fell at the desktop level, behind the window
@@ -1448,7 +1484,8 @@ final class Pet: NSObject, NSMenuDelegate {
     if t - spaceChangedAt < 2.5 {                                                 // Vanished due to a desktop switch: don't get startled, land gently
       if chatty >= 2, showing == nil, t - lastChat > 6, Double.random(in: 0...1) < 0.5 { say(any(T(["어? 화면이 바뀌었네", "여기는 어디지?", "슝~ 이사 왔다", "새 책상이다!"], ["Huh? New screen!", "Where am I?", "Whoosh~ we moved!", "Ooh, a new desk!"])), t) }
     } else {
-      startleUntil = t + 0.7; fallInFront()
+      startleUntil = t + 0.7; tumble = true; vel.dy = 260                         // A little jump of fright first: dropping straight from the standing pose looked stiff
+      fallInFront()
       if closed, chatty > 0, showing == nil, t - lastChat > 4 { say(line(.startle, ctx), t) }   // The window closed
     }
   }
@@ -1469,12 +1506,14 @@ final class Pet: NSObject, NSMenuDelegate {
   func fallInFront() {
     if !onTop { stackedOn = nil; window.level = .floating; window.orderFrontRegardless(); restackBubbles() }
     handFall = true; if prof { flingTrace = now + 3 }
+    lastTick = now; schedule(1.0 / 60)                                            // Start falling on the next frame. Otherwise it waited for the slow standing tick (up to 0.4 s in the air), and that tick's long step dropped it 32 pt at once (2026-12-02)
     let ok = floors.filter { $0.y < pos.y - 4 && $0.x1 - $0.x0 >= halfW * 2 + 8 && !$0.id.hasSuffix(":x") }
     if ok.contains(where: { pos.x >= $0.x0 + 4 && pos.x <= $0.x1 - 4 }) { return }
     guard let f = ok.min(by: { abs(min(max(pos.x, $0.x0 + halfW), $0.x1 - halfW) - pos.x) < abs(min(max(pos.x, $1.x0 + halfW), $1.x1 - halfW) - pos.x) }) else { return }
     let tx = min(max(pos.x, f.x0 + halfW), f.x1 - halfW)
     guard abs(tx - pos.x) < 420 else { return }
-    vel.dx = (tx - pos.x) / CGFloat(sqrt(2 * Double(pos.y - f.y) / 2600)); ballistic = true   // Plain fall gravity is 2600; ballistic keeps the sideways speed so it lands there
+    let v0 = Double(max(0, vel.dy)), air = (v0 + sqrt(v0 * v0 + 2 * 2600 * Double(pos.y - f.y))) / 2600   // Time in the air, counting the little jump up
+    vel.dx = (tx - pos.x) / CGFloat(air); ballistic = true   // Plain fall gravity is 2600; ballistic keeps the sideways speed so it lands there
   }
   func shiftFloors(_ o: String, _ dx: CGFloat, _ dy: CGFloat) {
     for i in floors.indices where floors[i].owner == o {                              // Move the window's floor along too
@@ -1622,6 +1661,7 @@ final class Pet: NSObject, NSMenuDelegate {
       else { p.eyes = .wide; p.feet = 3; p.squash = t - t0 < 0.07 ? -2 : -1; if lean != 0 { p.look = lean } }
       if pounceBoost > 0 { p.hands = t > t0; p.look = NSEvent.mouseLocation.x > pos.x ? 1 : -1 }   // Reach out both hands toward the cursor
     case .fall: p.eyes = .wide; p.feet = 3; p.squash = -1
+      if tumble && vel.dy < -150 { p.hands = true; p.feet = Int(t / 0.08) % 2 + 1 }   // The floor gave way: arms up, legs pedaling
     case .yawn:                                                                    // Mouth wide open, then nod
       let k = (t - (actUntil - 1.6)) / 1.6
       p.eyes = .closed; p.talk = k < 0.6; p.squash = k < 0.6 ? -1 : 1; p.lift = 0
@@ -1759,7 +1799,7 @@ final class Pet: NSObject, NSMenuDelegate {
       if p.hearts < 0 { p.hearts = ((t - petStart) / 1.6).truncatingRemainder(dividingBy: 1) }
       p.squash = Int(t / 0.45) % 2; p.shake = 0
     }
-    if t < startleUntil { p.eyes = .wide; p.bubble = .bang; p.feet = 3 }               // Startled!
+    if t < startleUntil { p.eyes = .wide; p.bubble = .bang; if !p.hands { p.feet = 3 } }               // Startled!
     if t < wobbleUntil { p.shake = Int(t / 0.07) % 2 == 0 ? -1 : 1; p.eyes = .wide } // Precarious at the edge
     if t < bonkUntil { p.eyes = .dizzy; p.squash = 2; p.shake = Int(t / 0.06) % 2 == 0 ? -1 : 1; p.sparkle = 1 - (bonkUntil - t) / 0.45 }   // Thud!
     if showing != nil || chatUntil > t { p.bubble = .none }
