@@ -6,6 +6,8 @@
 
 <p align="center"><a href="README.md">English</a> | 한국어</p>
 
+<p align="center"><b>앱</b> · <a href="https://github.com/dot-buddy/characters/blob/main/README.ko.md">캐릭터</a> · <a href="https://dot-buddy.github.io/characters/ko/">갤러리</a></p>
+
 <!-- 맨 위 GIF 는 실제 화면 녹화, 나머지는 앱이 직접 그려요(README.md 맨 위 주석 참고) -->
 <p align="center">
   <img src="docs/media/demo.gif" alt="실제 바탕화면에서: 세션이 일하는 동안 터미널 창 위에서 노트북을 두드리다가, 다른 창을 보는 사이 끝났다고 알려 주고, 말풍선을 누르면 그 터미널 탭으로 돌아가는 도트 친구" width="720">

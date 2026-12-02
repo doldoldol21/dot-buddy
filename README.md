@@ -6,6 +6,8 @@
 
 <p align="center">English | <a href="README.ko.md">한국어</a></p>
 
+<p align="center"><b>App</b> · <a href="https://github.com/dot-buddy/characters">Characters</a> · <a href="https://dot-buddy.github.io/characters/">Gallery</a></p>
+
 <!--
 docs/media/demo.gif is a real screen recording (one English take, used by both READMEs; macOS screencapture, then ffmpeg to GIF).
 The rest is drawn by the app itself: `bin/DotBuddy --demo-gif docs/media/hero.gif hero`
