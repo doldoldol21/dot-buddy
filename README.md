@@ -7,7 +7,7 @@
 <p align="center">English | <a href="README.ko.md">한국어</a></p>
 
 <!--
-docs/media/demo.gif and demo.ko.gif are a real screen recording (macOS screencapture, then ffmpeg to GIF).
+docs/media/demo.gif is a real screen recording (one English take, used by both READMEs; macOS screencapture, then ffmpeg to GIF).
 The rest is drawn by the app itself: `bin/DotBuddy --demo-gif docs/media/hero.gif hero`
 (DOTBUDDY_LANG=ko for hero.ko.gif) and `--demo-gif docs/media/characters.gif characters`.
 EVENTS.md: `--demo-gif docs/media/event-santa.gif event:santa` and `event:party` (run with an empty DOTBUDDY_CHARAS so only the built-ins draw).
