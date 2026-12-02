@@ -261,7 +261,7 @@ struct Main {
       return
     }
     if a.count >= 3 && a[1] == "--make-icon" {
-      // app icon: Pip, the mascot, on a grass-green rounded square
+      // app icon: Pip, the mascot, on a soft yellow rounded square
       try? FileManager.default.createDirectory(atPath: a[2], withIntermediateDirectories: true)
       for base in [16, 32, 128, 256, 512] {
         for k in [1, 2] {
@@ -269,7 +269,7 @@ struct Main {
           guard let ctx = CGContext(data: nil, width: S, height: S, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
           let r = CGRect(x: 0, y: 0, width: S, height: S).insetBy(dx: CGFloat(S) * 0.08, dy: CGFloat(S) * 0.08)
           ctx.addPath(CGPath(roundedRect: r, cornerWidth: CGFloat(S) * 0.2, cornerHeight: CGFloat(S) * 0.2, transform: nil))
-          ctx.setFillColor(CGColor(red: 0.69, green: 0.81, blue: 0.61, alpha: 1)); ctx.fillPath()
+          ctx.setFillColor(CGColor(red: 1.0, green: 0.914, blue: 0.651, alpha: 1)); ctx.fillPath()   // soft yellow (#ffe9a6), the opposite of Pip's blue
           ctx.interpolationQuality = .none
           var p = Pose(); p.eyes = .happy
           if let img = draw(CHARAS[0], p).image() {
