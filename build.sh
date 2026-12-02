@@ -82,7 +82,10 @@ fetch() {  # fetch <url> <sha256> <save path>
 }
 fetch https://github.com/neodgm/neodgm/releases/download/v1.601/neodgm.ttf 77305267996073aae07bad9313dad2e306a4128e55bfafbed4c41558fee57b4d bin/fonts/neodgm.ttf || true
 fetch https://raw.githubusercontent.com/neodgm/neodgm/v1.601/LICENSE.txt c1997f54b659ff8bbe2addf4e7f03fb823db7d1b81b043fb2633183b1fc0c2f0 bin/fonts/neodgm-LICENSE.txt || true
-for f in Galmuri7.ttf Galmuri9.ttf Galmuri11.ttf Galmuri-LICENSE.txt neodgm.ttf neodgm-LICENSE.txt; do
+# Dot Buddy Pixel: our own font, from the design kit in dot-buddy/characters (CC BY-NC 4.0), pinned to a commit
+fetch https://raw.githubusercontent.com/dot-buddy/characters/c232f04595cbc69f9460e22bc7ca3af9a4b4ac9f/design/font/DotBuddyPixel.ttf b8064281682dece29417b96e71a49055f2473d2ccf3fc59ddc2271d59af70ad8 bin/fonts/DotBuddyPixel.ttf || true
+fetch https://raw.githubusercontent.com/dot-buddy/characters/c232f04595cbc69f9460e22bc7ca3af9a4b4ac9f/design/LICENSE.md fbf32b3ce0a0e65db3d4b589197500b938e2e0038a996926af4f40c8f136cf8b bin/fonts/DotBuddyPixel-LICENSE.md || true
+for f in Galmuri7.ttf Galmuri9.ttf Galmuri11.ttf Galmuri-LICENSE.txt neodgm.ttf neodgm-LICENSE.txt DotBuddyPixel.ttf DotBuddyPixel-LICENSE.md; do
   [ -f "bin/fonts/$f" ] && put "bin/fonts/$f" "$APP/Contents/Resources/$f"
 done
 ICONSET="$(mktemp -d)/AppIcon.iconset"

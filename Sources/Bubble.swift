@@ -6,7 +6,7 @@ import ServiceManagement
 // ---------- Notification speech bubble (dot font Galmuri11, OFL) ----------
 func registerFont() {
   let exe = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent()
-  for name in ["Galmuri7", "Galmuri9", "Galmuri11", "neodgm"] {
+  for name in ["Galmuri7", "Galmuri9", "Galmuri11", "neodgm", "DotBuddyPixel"] {
     let cands = [Bundle.main.url(forResource: name, withExtension: "ttf"), exe.appendingPathComponent("fonts/\(name).ttf")]
     if let u = cands.compactMap({ $0 }).first(where: { FileManager.default.fileExists(atPath: $0.path) }) {
       CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)
@@ -26,6 +26,8 @@ struct FontFamily { let id: String, label: String, small: (String, CGFloat), lar
 var FONT_FAMILIES: [FontFamily] = [
   FontFamily(id: "galmuri", label: T("갈무리", "Galmuri"), small: ("Galmuri7", 8), large: ("Galmuri9", 10)),
   FontFamily(id: "neodgm", label: T("Neo둥근모", "NeoDunggeunmo"), small: ("NeoDunggeunmo-Regular", 16), large: ("NeoDunggeunmo-Regular", 16)),
+  // Our own font (design kit, dot-buddy/characters): 16 dots to the em, so 16 px is one dot per pixel. Lowercase letters show as capitals
+  FontFamily(id: "dotbuddy", label: "Dot Buddy Pixel", small: ("DotBuddyPixel-Regular", 16), large: ("DotBuddyPixel-Regular", 16)),
 ]
 /// Terminal font (font-family from the cmux/Ghostty config): drawn smooth (anti-aliased), not as dots
 func terminalFamily() -> FontFamily? {

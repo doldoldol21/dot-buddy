@@ -15,6 +15,10 @@ The copyright notices are in the license files listed above. The full license te
 
 Under the OFL the fonts may be bundled and redistributed with software, but they may not be sold on their own, and a modified version may not use the Reserved Font Names. If you change a font, rename it.
 
+## Dot Buddy Pixel (our own font)
+
+The bubble font "Dot Buddy Pixel" is made by the Dot Buddy team in the design kit of <https://github.com/dot-buddy/characters> (`design/font/`). It is not under the MIT License: it is under CC BY-NC 4.0, like the rest of the design kit. `build.sh` downloads it from a pinned commit, checks its checksum, and copies it into the app with `DotBuddyPixel-LICENSE.md`.
+
 ## Design acknowledgements (no code copied)
 
 ### OpenPets
