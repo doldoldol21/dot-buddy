@@ -240,7 +240,7 @@ final class Pet: NSObject, NSMenuDelegate {
       if onWindow { self.lastRide = 0; self.tick() }
     }
     poll(); refreshFloors(force: true); applyLevel()
-    startUpdateChecks()
+    startUpdateChecks(); startUpdateReminders()
     window.orderFrontRegardless()
     NotificationCenter.default.addObserver(forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main) { _ in NSTimeZone.resetSystemTimeZone() }
     // Screen locked or displays asleep: nobody can see the pet, so it rests (see tickBody). These come at once; the 2 second check in stepAway stays as the backup
@@ -497,6 +497,7 @@ final class Pet: NSObject, NSMenuDelegate {
       DispatchQueue.main.async { [weak self] in self?.showMenu() }; return
     case "dive" where prof:                                                          // For testing: dive in and drop onto the window "w<number>" from above
       if floor != nil, let f = floors.first(where: { $0.owner == text && !$0.id.hasSuffix(":x") }) { dive(to: f) }
+    case "check-update" where prof: checkForUpdates(manual: true)                   // For testing (DOTBUDDY_PROF): check now, as the menu item does
     case "goto" where prof:                                                          // For testing (DOTBUDDY_PROF): drop it from above "x,y"
       let v = text.split(separator: ",").compactMap { Double($0) }; if v.count == 2 { pos = CGPoint(x: v[0], y: v[1]); floorID = nil; vel = .init(dx: 0, dy: 0); act = .fall }
     default: return
@@ -2447,10 +2448,31 @@ final class Pet: NSObject, NSMenuDelegate {
           self.availableUpdate = u
           if BUILD_KIND != "release" { if manual || first { self.say(T("새 업데이트 \(u.version)! git pull 하고 build.sh", "\(u.version) is out! git pull && ./build.sh"), self.now) }; return }
           if UD.bool(forKey: "autoUpdate") { if manual { self.installUpdateNow() } else { self.installWhenIdle() }; return }   // asking by hand with automatic updates on means "get it now"
-          if manual || first { self.say(T("새 업데이트 \(u.version)! 오른쪽 클릭해서 설치", "\(u.version) is out! Right-click to install"), self.now) }
+          if manual || first { self.tellUpdate(u) }
         }
       }
     }
+  }
+  /// Found but not installed (automatic updates off, so it waits for a right-click): say it again once a day, at a moment with nothing else
+  /// on screen. With automatic updates on there is nothing to remind about: it installs within INSTALL_WAIT, and a failed install says why
+  /// and tries again at the next check. DOTBUDDY_REMIND_EVERY (seconds) is for tests
+  static let REMIND_EVERY = Double(ProcessInfo.processInfo.environment["DOTBUDDY_REMIND_EVERY"] ?? "") ?? 24 * 3600
+  var remindTimer: Timer?
+  func tellUpdate(_ u: UpdateInfo) {
+    UD.set(Date().timeIntervalSince1970, forKey: "updateToldAt")
+    say(T("새 업데이트 \(u.version)! 오른쪽 클릭해서 설치", "\(u.version) is out! Right-click to install"), now)
+  }
+  func startUpdateReminders() {
+    remindTimer?.invalidate()
+    let every = min(600, max(5, Pet.REMIND_EVERY / 4))
+    let t = Timer(timeInterval: every, repeats: true) { [weak self] _ in self?.remindUpdate() }; t.tolerance = every / 5
+    RunLoop.main.add(t, forMode: .common); remindTimer = t
+  }
+  func remindUpdate() {
+    guard let u = availableUpdate, BUILD_KIND == "release", !updating, !UD.bool(forKey: "autoUpdate"), updateQuiet, !away, !screenLocked, !snoozed,
+          versionNewer(u.version, than: APP_VERSION),
+          Date().timeIntervalSince1970 - UD.double(forKey: "updateToldAt") >= Pet.REMIND_EVERY else { return }
+    tellUpdate(u)
   }
   /// Automatic install waits for a quiet moment on screen: no bubble or notice up and the pet not in your hand, then swaps and relaunches (about a second).
   /// It used to wait until no agent was working or asking, which for someone running agents all day meant the three-hour fallback every time (0.3.43 sat
