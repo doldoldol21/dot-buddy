@@ -195,18 +195,18 @@ func line(_ c: Chat, _ x: Ctx = Ctx()) -> String {
   }
   let h = Calendar.current.component(.hour, from: Date()), high = x.high > 350
   switch c {
-  case .read: return any(T(["어디 보자…", "읽는 중~", "흠흠 찾는 중", "이거였나?"], ["Let's see...", "Reading~", "Hmm, looking...", "Was it this one?"]))
-  case .edit: return any(T(["뚝딱뚝딱!", "고치는 중~", "슥슥 쓰는 중", "여기를 이렇게…"], ["Tap tap tap!", "Fixing it up~", "Scribble scribble", "This goes here..."]))
-  case .test: return any(T(["시험 돌려볼게!", "통과해라…!", "두근두근 테스트"], ["Running tests!", "Please pass...!", "Test time, eek!"]))
+  case .read: return any(T([E("search", "어디 보자…"), "읽는 중~", E("search", "흠흠 찾는 중"), "이거였나?", E("search")], [E("search", "Let's see..."), "Reading~", E("search", "Hmm, looking..."), "Was it this one?", E("search")]))
+  case .edit: return any(T(["뚝딱뚝딱!", E("pencil", "고치는 중~"), E("pencil", "슥슥"), "여기를 이렇게…", E("pencil")], ["Tap tap tap!", E("pencil", "Fixing it up~"), E("pencil", "Scribble"), "This goes here...", E("pencil")]))
+  case .test: return any(T(["시험 돌려볼게!", E("wait", "통과해라…!"), E("heart", "테스트")], ["Running tests!", E("wait", "Please pass...!"), E("heart", "Test time")]))
   case .commit: return any(T(["커밋할게!", "기록 남기는 중~", "저장 쾅!"], ["Committing!", "Saving our history~", "Commit, stamp!"]))
   case .shell: return any(T(["명령 실행!", "타닥타닥", "돌려보는 중~"], ["Running a command!", "Clickety-clack", "Giving it a spin~"]))
-  case .bgStart: return any(T(["뒤에서 돌려둘게!", "백그라운드로 슝~", "그동안 딴 거 할게"], ["Running it in back!", "Off to the background~", "I'll do other stuff"]))
-  case .bgDone: return any(T(["뒤에 돌린 거 끝났대!", "백그라운드 완료!", "다녀왔어~"], ["Background job's done!", "Background finished!", "I'm back~"]))
-  case .web: return any(T(["검색해볼게~", "인터넷 뒤적뒤적", "찾아보는 중!"], ["Let me search~", "Digging the web", "Looking it up!"]))
-  case .skill: return any(T(["비법 꺼내는 중!", "스킬 쓸게!"], ["Secret move time!", "Using a skill!"]))
+  case .bgStart: return any(T([E("wait", "뒤에서 돌려둘게!"), "백그라운드로 슝~", "그동안 딴 거 할게"], [E("wait", "Running it in back!"), "Off to the background~", "I'll do other stuff"]))
+  case .bgDone: return any(T(["뒤에 돌린 거 끝났대!", E("spark", "백그라운드 완료!"), "다녀왔어~"], ["Background job's done!", E("spark", "Background finished!"), "I'm back~"]))
+  case .web: return any(T([E("search", "검색해볼게~"), "인터넷 뒤적뒤적", E("search", "찾아보는 중!")], [E("search", "Let me search~"), "Digging the web", E("search", "Looking it up!")]))
+  case .skill: return any(T([E("bulb", "비법 꺼내는 중!"), "스킬 쓸게!", E("bulb")], [E("bulb", "Secret move time!"), "Using a skill!", E("bulb")]))
   case let .agentStart(t): return t.isEmpty ? any(T(["친구 불렀어!", "도와줘~ 친구야!"], ["Called a friend!", "Help me, buddy~"])) : any(T(["\(t) 불렀어!", "\(t) 출동!"], ["Called \(t)!", "Go, \(t)!"]))
   case .agentDone: return any(T(["친구가 돌아왔어!", "보고 받았어!", "고마워 친구야~"], ["My friend is back!", "Report received!", "Thanks, buddy~"]))
-  case .error: return any(T(["앗, 에러…", "어라? 다시 해볼게", "으앗 실패!"], ["Oops, an error...", "Huh? Let me retry", "Eek, it failed!"]))
+  case .error: return any(T([E("sweat", "앗, 에러…"), "어라? 다시 해볼게", E("sweat", "으앗 실패!")], [E("sweat", "Oops, an error..."), "Huh? Let me retry", E("sweat", "Eek, it failed!")]))
   case .idle:
     // lines that fit the current circumstances come first (added twice so they are picked often); general lines only when idle
     var spot: [String] = []
@@ -225,7 +225,7 @@ func line(_ c: Chat, _ x: Ctx = Ctx()) -> String {
     switch x.mood {
     case .work:
       spot += x.working >= 3 ? T(["다들 바쁘네!", "\(x.working)군데서 일하는 중!"], ["Everyone's busy!", "Working in \(x.working) places!"]) : T(["같이 일하는 중!", "집중 집중"], ["Working together!", "Focus, focus"])
-      if x.sweaty { spot += T(["힘내자…!", "오래 걸리네…"], ["Hang in there...!", "This one's taking a while..."]) }
+      if x.sweaty { spot += T([E("sweat", "힘내자…!"), E("wait", "오래 걸리네…")], [E("sweat", "Hang in there...!"), E("wait", "This one's taking a while...")]) }
     case .wait: if x.waiting > 0 { spot += [x.waiting > 1 ? T("\(x.who) 작업 \(x.waiting)개 끝났어, 봐줘~", "\(x.waiting) \(x.who) jobs done, look~") : T("\(x.who) 작업 끝났어, 봐줘~", "\(x.who) is done, take a look~"), T("\(ga(x.who)) 확인 기다려!", "\(x.who) is waiting on you!")] }
     case .ask: spot += T(["\(ga(x.who)) 물어볼 게 있대!", "\(ga(x.who)) 대답 기다리는 중~"], ["\(x.who) has a question!", "\(x.who) needs an answer~"])
     case .sleep: spot += T(["다들 쉬는 중~", "조용하다…"], ["Everyone's resting~", "So quiet..."])
@@ -238,13 +238,13 @@ func line(_ c: Chat, _ x: Ctx = Ctx()) -> String {
     let tl = timeLines(x)                                                          // if there are time-of-day lines, use them for half of the picks (hungry at lunch)
     if !tl.isEmpty && Double.random(in: 0...1) < 0.5 { return any(tl) }
     var a = spot + spot
-    if x.working == 0 { a += T(["흥얼흥얼~", "심심하다~", "♪", "뭐 도와줄 거 없어?"], ["Hum de dum~", "So bored~", "La la la~", "Need a hand?"]) }
+    if x.working == 0 { a += T(["흥얼흥얼~", "심심하다~", "♪", "뭐 도와줄 거 없어?", E("bulb"), E("buddy")], ["Hum de dum~", "So bored~", "La la la~", "Need a hand?", E("bulb"), E("buddy")]) }
     return any(a)
-  case .sleepy: return any(x.on == "window" ? T(["창 위에서 낮잠…", "음냐…", "zzz…"], ["Window-top nap...", "Mmm... snooze...", "zzz..."]) : T(["음냐…", "쿨…", "zzz…"], ["Mmm... snooze...", "Snore...", "zzz..."]))
+  case .sleepy: return any(x.on == "window" ? T([E("zzz", "창 위에서 낮잠…"), E("zzz", "음냐…"), E("zzz")], [E("zzz", "Window-top nap..."), E("zzz", "Mmm..."), E("zzz")]) : T([E("zzz", "음냐…"), "쿨…", E("zzz")], [E("zzz", "Mmm..."), "Snore...", E("zzz")]))
   case .petted:
-    if x.spot == "sleep" { return any(T(["음냐… 좋아…", "헤헤… zzz"], ["Mmm... nice...", "Hehe... zzz"])) }
+    if x.spot == "sleep" { return any(T(["음냐… 좋아…", E("zzz", "헤헤…")], ["Mmm... nice...", E("zzz", "Hehe...")])) }
     if x.mood == .work { return any(T(["일하는 중인데… 헤헤", "힘이 난다!"], ["I'm working... hehe", "Powered up!"])) }
-    return any(T(["헤헤~", "거기 좋아…", "더 쓰다듬어 줘~", "기분 좋다!"], ["Hehe~", "Right there...", "More pats, please~", "That feels nice!"]))
+    return any(T([E("buddy", "헤헤~"), "거기 좋아…", "더 쓰다듬어 줘~", E("heart", "기분 좋다!"), E("heart")], [E("buddy", "Hehe~"), "Right there...", "More pats, please~", E("heart", "That feels nice!"), E("heart")]))
   case .welcome:
     if x.days > 1 && x.firstToday { return any(x.days % 100 == 0 || x.days == 7 || x.days == 30 ? T(["오늘로 \(x.days)일째! 고마워!"], ["Day \(x.days) together! Thank you!"]) : T(["좋은 하루! 오늘로 \(x.days)일째야", "\(x.days)일째 같이 있네~"], ["Have a good one! Day \(x.days)", "Day \(x.days) together~"])) }
     if x.awayDone > 0 { return any(T(["어서와! 그동안 \(x.awayDone)개 끝났어", "왔다! 끝난 거 \(x.awayDone)개 있어"], ["Welcome back! \(plural(x.awayDone, "job")) done", "You're back! \(x.awayDone) finished"])) }
@@ -252,19 +252,19 @@ func line(_ c: Chat, _ x: Ctx = Ctx()) -> String {
     if h >= 5 && h < 11 { return any(T(["좋은 아침!", "왔구나! 좋은 아침~"], ["Good morning!", "You're here! Morning~"])) }
     if h >= 11 && h < 14 { return any(T(["밥은 먹고 왔어?", "어서와!"], ["Did you eat lunch?", "Welcome back!"])) }
     if h >= 22 || h < 5 { return any(T(["아직 안 잤어?", "늦게까지 고생이야…"], ["Still up?", "Working late, huh..."])) }
-    return any(T(["어서와!", "기다렸어!", "왔다!"], ["Welcome back!", "I missed you!", "You're here!"]))
-  case .startle: return any(x.high > 200 ? T(["으악 높아!", "바닥이 없어졌어!"], ["Eek, so high!", "Where'd the floor go?!"]) : T(["어엇!", "깜짝이야!"], ["Whoa!", "You scared me!"]))
+    return any(T([E("buddy", "어서와!"), E("heart", "기다렸어!"), "왔다!"], [E("buddy", "Welcome back!"), E("heart", "I missed you!"), "You're here!"]))
+  case .startle: return any(x.high > 200 ? T(["으악 높아!", "바닥이 없어졌어!"], ["Eek, so high!", "Where'd the floor go?!"]) : T(["어엇!", E("sweat", "깜짝이야!")], ["Whoa!", E("sweat", "You scared me!")]))
   case .missed: return any(T(["놓쳤다!", "다음엔 잡을 거야", "에잇!"], ["Missed it!", "Next time for sure", "Aw, shucks!"]))
   case .caught: return any(T(["잡았다!", "내 거야!", "히히 잡았지?"], ["Got it!", "Mine now!", "Hehe, gotcha!"]))
-  case .pout: return any(T(["흥!", "그만 눌러~", "삐졌어…"], ["Hmph!", "Stop poking~", "I'm sulking..."]))
+  case .pout: return any(T([E("anger", "흥!"), "그만 눌러~", E("anger", "삐졌어…"), E("anger")], [E("anger", "Hmph!"), "Stop poking~", E("anger", "I'm sulking..."), E("anger")]))
   case .flee: return any(T(["으아 도망가자!", "그만해~!"], ["Run away!", "Stooop~!"]))
-  case .party: return any(T(["다 끝났다!", "만세!", "해냈다!"], ["All done!", "Hooray!", "We did it!"]))
+  case .party: return any(T([E("party", "다 끝났다!"), E("party", "만세!"), E("spark", "해냈다!")], [E("party", "All done!"), E("party", "Hooray!"), E("spark", "We did it!")]))
   case .lifted:                                                      // just lifted
     if x.spot == "sleep" { return any(T(["으응…? 누구야…", "자는데 왜 들어~", "음냐… 어디 가…"], ["Hm...? Who's there...", "Hey, I was napping~", "Mmm... where to..."])) }
     if x.mood == .work { return any(T(["일하는 중인데요?!", "앗 노트북!", "잠깐만 이것만…"], ["I'm working here?!", "Hey, my laptop!", "Wait, just this bit..."])) }
     return any(T(["으앗!", "들렸다!", "어디 가요?", "높이높이~", "살살 들어줘요", "히익", "우와 공중부양!", "나 납치돼요~"], ["Whoa!", "Up I go!", "Where are we going?", "Up, up, up~", "Gently, please", "Eep!", "Wow, I'm levitating!", "Help, I'm being kidnapped~"]))
   case .thrown: return any(T(["으아아아~!", "날아간다~!", "슝~!", "살려줘요~", "와아아!"], ["Waaaah~!", "I'm flying~!", "Whoosh~!", "Heeelp~", "Wheee!"]))
-  case .dropped: return any(T(["고마워요~", "착지!", "여기 좋아요", "내려줬다!", "휴~"], ["Thank you~", "Landed!", "I like it here", "Back on my feet!", "Phew~"]))
+  case .dropped: return any(T(["고마워요~", "착지!", "여기 좋아요", "내려줬다!", E("sweat", "휴~")], ["Thank you~", "Landed!", "I like it here", "Back on my feet!", E("sweat", "Phew~")]))
   case .bonk: return any(T(["아야!", "쿵!", "벽이다…", "꽈당!", "앗 아파", "튕겼다!"], ["Ouch!", "Thud!", "A wall...", "Bonk!", "Ow, that hurt", "Boing, bounced!"]))
   case .headBonk: return any(T(["머리 쿵!", "아얏 천장!", "윽, 머리…"], ["Head bonk!", "Ow, the ceiling!", "Ugh, my head..."]))
   case .landHard: return any(T(["어지러워…", "별이 보여…", "빙글빙글…", "쿵 했다…"], ["So dizzy...", "Seeing stars...", "Spinny spinny...", "That was a thud..."]))
@@ -272,7 +272,7 @@ func line(_ c: Chat, _ x: Ctx = Ctx()) -> String {
   case .bounce: return any(T(["통통!", "튕긴다~", "보잉~"], ["Boing!", "Bouncy~", "Sproing~"]))
   case .carried:
     if x.fast { return any(T(["어지러워~", "천천히~!"], ["So dizzy~", "Slow down~!"])) }
-    if high { return any(T(["높다…!", "무서워~ 내려줘"], ["So high...!", "Scary~ put me down"])) }
+    if high { return any(T(["높다…!", E("sweat", "무서워~ 내려줘")], ["So high...!", E("sweat", "Scary~ put me down")])) }
     return any(T(["내려줘~", "어디 가는 거야?", "산책이다!"], ["Put me down~", "Where are we going?", "Walkies!"]))
   }
 }

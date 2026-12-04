@@ -1679,7 +1679,8 @@ final class Pet: NSObject, NSMenuDelegate {
     case .sleep:
       p.eyes = .closed; p.squash = Int(t / 1.6) % 2 == 0 ? 1 : 2
       let cyc = Int(t / 3.2)                                                         // One breath per 3.2 seconds: three in four are a snot bubble, one is a z
-      if cyc % 4 == 3 || chara.sprite != nil { p.z = (t / 2.4).truncatingRemainder(dividingBy: 1) }
+      let zInBubble = chatEmoji == "zzz" && chatUntil > t                           // the bubble already says zzz: blow the snot bubble instead of floating a second z into it
+      if (cyc % 4 == 3 || chara.sprite != nil) && !zInBubble { p.z = (t / 2.4).truncatingRemainder(dividingBy: 1) }
       else { let q = t.truncatingRemainder(dividingBy: 3.2) / 3.2; p.snot = q < 0.6 ? q / 0.6 : max(0, 1 - (q - 0.6) / 0.4) }
     case .cheer:
       let waiting = list.filter { $0.mood >= .wait && !acked.contains($0.id) }
@@ -1948,17 +1949,27 @@ final class Pet: NSObject, NSMenuDelegate {
       let st = toolStyle(n.tool)                                               // Per-agent styling (tools.json)
       let fill = cg(n.ask ? st.askFill ?? "#fbf0d2" : st.fill ?? "#fffaf0"), edge = cg(st.edge ?? "#5a4334"), ink = cg(st.titleColor ?? "#3a2a24")
       let title = st.showLabel ? "\(st.label ?? n.tool) · \(n.title)" : n.title
-      sceneQ.async { [weak self] in                                            // Text drawing is in the background (prevents hitches while moving)
-        let lines: [(String, CGColor)] = wrapTitle(title).map { ($0, ink) } + [(tail, n.ask ? cg("#9a7414") : cg("#3f8a4a"))]
-        let img = noticeImage(lines, fill: fill, edge: edge)
-        DispatchQueue.main.async {
-          guard let self, let img, self.showing?.id == n.id else { return }
-          self.presentBubble(self.noticeWin, self.noticeView, &self.noticeSpec, BubbleSpec(lines: lines, fill: fill, edge: edge), img)
-        }
+      let lines: [(String, CGColor)] = wrapTitle(title).map { ($0, ink) } + [(tail, n.ask ? cg("#9a7414") : cg("#3f8a4a"))]
+      var sp = BubbleSpec(lines: lines, fill: fill, edge: edge)
+      if !n.ask && emojiOn { sp.emoji = "spark"; sp.eline = lines.count - 1 }  // "done" twinkles in front of its last line, like the chat's "background finished"
+      noticeT0 = t; noticeAsked = -1; renderNotice(sp, n.id)
+    }
+    guard let n = showing else { return }
+    if let sp = noticeSpec, let e = sp.emoji.flatMap({ EMOJI[$0] }), noticeWin.isVisible {   // the emoji's next frame
+      let f = Int((t - noticeT0) * e.fps)
+      if f != sp.frame, f != noticeAsked { noticeAsked = f; var nx = sp; nx.frame = f; renderNotice(nx, n.id) }
+    }
+    placeBubble(noticeWin, noticeView, &noticeSpec)
+  }
+  var noticeT0 = 0.0, noticeAsked = -1
+  func renderNotice(_ sp: BubbleSpec, _ id: String) {
+    sceneQ.async { [weak self] in                                              // Text drawing is in the background (prevents hitches while moving)
+      let img = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: sp.side, tail: sp.tail, emoji: sp.emoji, frame: sp.frame, eline: sp.eline)
+      DispatchQueue.main.async {
+        guard let self, let img, self.showing?.id == id else { return }
+        self.presentBubble(self.noticeWin, self.noticeView, &self.noticeSpec, sp, img)
       }
     }
-    guard showing != nil else { return }
-    placeBubble(noticeWin, noticeView, &noticeSpec)
   }
   func hideNotice() { if prof, showing != nil { FileHandle.standardError.write("  bubble notice-hide t=\(String(format: "%.2f", now))\n".data(using: .utf8)!) }; showing = nil; noticeWin.orderOut(nil) }
   /// Bubble placement: above the head by default. If there's no room above, beside the pet (right, else left) with the tail toward the pet; returns the required tail direction
@@ -2016,7 +2027,7 @@ final class Pet: NSObject, NSMenuDelegate {
     let airborne: Bool = { switch act { case .jump, .fall, .drag, .dive, .slide, .roll: return true; default: return false } }()   // While rolling, the image rotates and head height keeps changing   // While jumping or falling, above and side were blocked and freed, so it alternated
     let hold = now - (sideAt[ObjectIdentifier(win)] ?? -9) < 1.5
     var (o, side) = bubbleSlot(win.frame.size, prefer: sp.side, force: airborne || hold, keepY: win.isVisible ? win.frame.minY : nil)
-    if side != sp.side, let img = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: side, check: sp.check, reveal: sp.reveal, tail: tailDX(o, win.frame.size, side)) {
+    if side != sp.side, let img = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: side, check: sp.check, reveal: sp.reveal, tail: tailDX(o, win.frame.size, side), emoji: sp.emoji, frame: sp.frame, tint: sp.tint, eline: sp.eline) {
       sp.side = side; sp.tail = tailDX(o, win.frame.size, side); spec = sp; healthBubbleSide(win, side); sideAt[ObjectIdentifier(win)] = now
       view.image = img; view.needsDisplay = true
       win.setContentSize(NSSize(width: CGFloat(img.width) * k, height: CGFloat(img.height) * k))
@@ -2027,7 +2038,7 @@ final class Pet: NSObject, NSMenuDelegate {
     if win.isVisible, abs(o.x - cur.x) < 0.5, o.y - cur.y <= ds + 0.5, cur.y - o.y <= 3 * ds { o.y = cur.y }
     if cur != o { win.setFrameOrigin(o) }
     let td = tailDX(o, win.frame.size, side)
-    if abs(td - sp.tail) >= 2 || (td == 0) != (sp.tail == 0), let img = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: side, check: sp.check, reveal: sp.reveal, tail: td) {
+    if abs(td - sp.tail) >= 2 || (td == 0) != (sp.tail == 0), let img = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: side, check: sp.check, reveal: sp.reveal, tail: td, emoji: sp.emoji, frame: sp.frame, tint: sp.tint, eline: sp.eline) {
       sp.tail = td; spec = sp; view.image = img; view.needsDisplay = true      // Move only the tail; size stays the same
     }
   }
@@ -2046,13 +2057,13 @@ final class Pet: NSObject, NSMenuDelegate {
     let airborne: Bool = { switch act { case .jump, .fall, .drag, .dive, .slide, .roll: return true; default: return false } }()
     let hold = shown && now - (sideAt[ObjectIdentifier(win)] ?? -9) < 1.5
     var (o, side) = bubbleSlot(size, prefer: prefer, force: shown && (airborne || hold), keepY: shown ? win.frame.minY : nil)
-    if side != sp.side, let im = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: side, check: sp.check, reveal: sp.reveal) {
+    if side != sp.side, let im = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: side, check: sp.check, reveal: sp.reveal, emoji: sp.emoji, frame: sp.frame, tint: sp.tint, eline: sp.eline) {
       img = im; sp.side = side
       size = NSSize(width: CGFloat(img.width) * k, height: CGFloat(img.height) * k)
       o = bubbleSlot(size, prefer: side, force: true).0
     }
     let td = tailDX(o, size, sp.side)
-    if td != sp.tail, let im = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: sp.side, check: sp.check, reveal: sp.reveal, tail: td) { img = im; sp.tail = td }
+    if td != sp.tail, let im = noticeImage(sp.lines, fill: sp.fill, edge: sp.edge, side: sp.side, check: sp.check, reveal: sp.reveal, tail: td, emoji: sp.emoji, frame: sp.frame, tint: sp.tint, eline: sp.eline) { img = im; sp.tail = td }
     if !shown || spec?.side != sp.side { sideAt[ObjectIdentifier(win)] = now }
     if shown, let old = spec, old.side != sp.side { healthBubbleSide(win, sp.side) }
     spec = sp
@@ -2140,24 +2151,32 @@ final class Pet: NSObject, NSMenuDelegate {
   var typeText = "", typeShown = 0, typeNext = 0.0, dotsFrom = 0.0, dotsUntil = 0.0, dotsPhase = 0, chatGate = 0.0
   static func typeDelay(_ c: Character) -> Double { "!?.~…,".contains(c) ? 0.17 : 0.055 }   // 0.055 seconds per character, a short pause after punctuation
   var chatTyping: Bool { chatUntil > now && (now < dotsUntil || typeShown < typeText.count) }
-  func showChat(_ text: String, _ t: Double) {
-    let dots = Double.random(in: 0...1) < 0.35 ? Double.random(in: 0.7...1.5) : 0
-    if prof { FileHandle.standardError.write("  bubble chat t=\(String(format: "%.2f", t)) \(text)\n".data(using: .utf8)!) }
+  var chatEmoji: String?, chatFrame = 0
+  var emojiOn: Bool { UD.object(forKey: "emoji") == nil || UD.bool(forKey: "emoji") }   // Pixel emoji in chat bubbles (on unless turned off in the menu)
+  func showChat(_ line: String, _ t: Double) {
+    var (emo, text) = splitEmoji(line)
+    if !emojiOn { emo = nil }
+    if emo == nil && text.isEmpty { return }                                      // an emoji-only line with emoji turned off: nothing to say
+    chatEmoji = emo; chatFrame = 0
+    let dots = emo == nil && Double.random(in: 0...1) < 0.35 ? Double.random(in: 0.7...1.5) : 0   // with an emoji, the icon shows at once (no "..." first)
+    if prof { FileHandle.standardError.write("  bubble chat t=\(String(format: "%.2f", t)) \(emo.map { "[\($0)] " } ?? "")\(text)\n".data(using: .utf8)!) }
     let typing = text.reduce(0) { $0 + Pet.typeDelay($1) }
     chatShownAt = t; dotsFrom = t; dotsUntil = t + dots; dotsPhase = 0
-    typeText = text; typeShown = dots > 0 ? 0 : 1; typeNext = t + dots + Pet.typeDelay(text.first ?? " ")
+    typeText = text; typeShown = dots > 0 || text.isEmpty ? 0 : 1; typeNext = t + dots + Pet.typeDelay(text.first ?? " ")
     chatUntil = t + dots + typing + max(Pet.CHAT_MIN, min(6.5, 2.6 + Double(text.count) * 0.16))   // Reading time after typing: 3.2 seconds for a short line to 6.5 seconds for a long one
     chatGate = t + dots + typing + Pet.CHAT_MIN                                      // After typing, leave at least this long to read (the next line queues)
-    if dots > 0 { renderChat("...", reveal: 1) } else { renderChat(text, reveal: 1) }
+    if dots > 0 { renderChat("...", reveal: 1) } else { renderChat(text, reveal: typeShown) }
   }
   func renderChat(_ text: String, reveal: Int) {
     sayToken &+= 1; let token = sayToken
+    let emo = text == typeText ? chatEmoji : nil, frame = chatFrame                 // the "..." typing dots come without the emoji
+    let tint = emo == "buddy" ? buddyTint(chara) : [:]
     let side = chatWin.isVisible ? chatSpec?.side ?? 0 : 0, tail = chatWin.isVisible ? chatSpec?.tail ?? 0 : 0   // A newly appearing line is drawn with the tail on top, and the position is decided when it is shown
     sceneQ.async { [weak self] in
-      let img = self?.profile("say") { noticeImage([(text, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), side: side, reveal: reveal, tail: tail) }
+      let img = self?.profile("say") { noticeImage([(text, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), side: side, reveal: reveal, tail: tail, emoji: emo, frame: frame, tint: tint) }
       DispatchQueue.main.async {
         guard let self, let img = img ?? nil, token == self.sayToken, self.chatUntil > self.now else { return }
-        var sp = BubbleSpec(lines: [(text, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68")); sp.side = side; sp.reveal = reveal; sp.tail = tail
+        var sp = BubbleSpec(lines: [(text, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68")); sp.side = side; sp.reveal = reveal; sp.tail = tail; sp.emoji = emo; sp.frame = frame; sp.tint = tint
         self.presentBubble(self.chatWin, self.chatView, &self.chatSpec, sp, img)
       }
     }
@@ -2168,6 +2187,10 @@ final class Pet: NSObject, NSMenuDelegate {
       let ph = Int((t - dotsFrom) / 0.28) % 3 + 1
       if ph != dotsPhase { dotsPhase = ph; renderChat("...", reveal: ph) }
       return
+    }
+    if let e = chatEmoji.flatMap({ EMOJI[$0] }) {                                 // Emoji frames cycle at their own pace; a new frame redraws with the letters typed so far
+      let f = Int((t - dotsUntil) * e.fps)
+      if f != chatFrame, typeShown >= typeText.count || t < typeNext { chatFrame = f; renderChat(typeText, reveal: typeShown); return }
     }
     guard typeShown < typeText.count, t >= typeNext else { return }
     let cs = Array(typeText)
@@ -2328,6 +2351,8 @@ final class Pet: NSObject, NSMenuDelegate {
     season.target = self; menu.addItem(season)
     let snd = NSMenuItem(title: T("끝나면 소리 내기", "Play a Sound When Done"), action: #selector(toggleSound), keyEquivalent: "")
     snd.target = self; snd.state = soundOn ? .on : .off; menu.addItem(snd)
+    let emo = NSMenuItem(title: T("말풍선 이모지", "Emoji in Bubbles"), action: #selector(toggleEmoji), keyEquivalent: "")
+    emo.target = self; emo.state = emojiOn ? .on : .off; menu.addItem(emo)
     menu.addItem(.separator())
     if let u = availableUpdate, BUILD_KIND == "release" {
       let it = NSMenuItem(title: T("업데이트 \(u.version) 설치", "Install Update \(u.version)"), action: #selector(installUpdateNow), keyEquivalent: ""); it.target = self; menu.addItem(it)
@@ -2390,6 +2415,7 @@ final class Pet: NSObject, NSMenuDelegate {
     if prof { FileHandle.standardError.write("  sound \(ask ? "ask" : "done") t=\(String(format: "%.2f", now))\n".data(using: .utf8)!) }
     NSSound(named: ask ? "Tink" : "Glass")?.play()
   }
+  @objc func toggleEmoji() { UD.set(!emojiOn, forKey: "emoji") }
   @objc func toggleSound() { UD.set(!soundOn, forKey: "sound"); lastSound = -99; chime(ask: false) }   // turning it on plays it once so you hear what it sounds like
   // ---------- Finished today (shown at the top of the menu) ----------
   var today: Double { Calendar.current.startOfDay(for: Date()).timeIntervalSince1970 }

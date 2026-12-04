@@ -129,9 +129,11 @@ struct Main {
         for _ in 0..<200 { print(praiseLine(sessions: x.working, agents: ag, record: rec, label: label, custom: st?.praise ?? [])) }
         return
       }
-      let kinds: [String: Chat] = ["idle": .idle, "carried": .carried, "startle": .startle, "petted": .petted, "welcome": .welcome, "sleepy": .sleepy]
+      let kinds: [String: Chat] = ["idle": .idle, "carried": .carried, "startle": .startle, "petted": .petted, "welcome": .welcome, "sleepy": .sleepy,
+                                   "read": .read, "edit": .edit, "test": .test, "web": .web, "skill": .skill, "bgStart": .bgStart, "bgDone": .bgDone, "error": .error,
+                                   "pout": .pout, "party": .party, "dropped": .dropped]
       guard let k = kinds[a[2]] else { return }
-      for _ in 0..<200 { print(line(k, x)) }
+      for _ in 0..<200 { let (e, t) = splitEmoji(line(k, x)); print((e.map { "[\($0)]" + (t.isEmpty ? "" : " ") } ?? "") + t) }   // an emoji shows as [name]
       return
     }
     if a.count >= 2 && a[1] == "--report" {
@@ -236,6 +238,59 @@ struct Main {
     if a.count >= 3 && a[1] == "--demo-gif" {                                      // README demo animation: --demo-gif <out.gif> [hero|characters|chara:<id>]
       exit(demoGIF(a[2], scene: a.count >= 4 ? a[3] : "hero") ? 0 : 1)
     }
+    if a.count >= 3 && a[1] == "--emoji-preview" {
+      // chat bubbles with pixel emoji in every font (Galmuri small and large, NeoDunggeunmo, Dot Buddy Pixel), one sample per icon: --emoji-preview <out.png> [frame]
+      registerFont()
+      let frame = a.count >= 4 ? Int(a[3]) ?? 0 : 0
+      let samples: [String] = [E("zzz", T("음냐…", "Mmm...")), E("zzz"), E("heart", T("기분 좋다!", "That feels nice!")), E("wait", T("통과해라…!", "Please pass...!")),
+                               E("spark", T("백그라운드 완료!", "Background finished!")), E("party", T("다 끝났다!", "All done!")), E("sweat", T("앗, 에러…", "Oops, an error...")),
+                               E("bulb"), E("smile"), E("buddy"), E("buddy"), E("buddy"), E("search", T("찾아보는 중!", "Looking it up!")), E("pencil", T("고치는 중~", "Fixing it up~")), E("anger", T("흥!", "Hmph!"))]
+      let cols: [(String, Int, Int)] = [("galmuri", 1, 4), ("galmuri", 2, 3), ("neodgm", 1, 2), ("dotbuddy", 1, 2)]   // (font, size step, scale): scales keep the text about the same height
+      var cells: [[CGImage]] = []
+      for (fid, step, _) in cols {
+        FONT_FAMILY = FONT_FAMILIES.firstIndex { $0.id == fid } ?? 0; TEXT_SIZE = step
+        var nb = 0                                                                     // the "buddy" face rows use the first few built-in buddies' colours
+        cells.append(samples.compactMap { l in
+          let (e, t) = splitEmoji(l), tint = e == "buddy" ? buddyTint(CHARAS[min(nb, CHARAS.count - 1)]) : [:]; if e == "buddy" { nb += 1 }
+          return noticeImage([(t, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), emoji: e, frame: frame, tint: tint)
+        })
+      }
+      let colW = cols.indices.map { c in (cells[c].map(\.width).max() ?? 0) * cols[c].2 }, rowH = samples.indices.map { r in cols.indices.map { c in cells[c][r].height * cols[c].2 }.max() ?? 0 }
+      let gap = 12, W = colW.reduce(gap) { $0 + $1 + gap }, H = rowH.reduce(gap) { $0 + $1 + gap }
+      guard let ctx = CGContext(data: nil, width: W, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
+      ctx.setFillColor(CGColor(red: 0.62, green: 0.74, blue: 0.55, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: W, height: H)); ctx.interpolationQuality = .none
+      var x = gap
+      for c in cols.indices {
+        var y = H - gap
+        for r in samples.indices { let img = cells[c][r], S = cols[c].2; y -= rowH[r]; ctx.draw(img, in: CGRect(x: x, y: y + rowH[r] - img.height * S, width: img.width * S, height: img.height * S)); y -= gap }
+        x += colW[c] + gap
+      }
+      if let out = ctx.makeImage() { writePNG(out, a[2]) }
+      exit(0)
+    }
+    if a.count >= 3 && a[1] == "--emoji-sheet" {
+      // the bubble emoji for the design kit: --emoji-sheet <dir> writes <name>.png (the 14-dot frames side by side, 1 dot = 1 px, ink #3a2a24)
+      // and emoji.json (fps and frame count per name). "buddy" comes once per built-in buddy as buddy-<id>, in that buddy's colours
+      try? FileManager.default.createDirectory(atPath: a[2], withIntermediateDirectories: true)
+      var meta: [String: [String: Double]] = [:]
+      let jobs: [(String, String, [Character: CGColor])] = EMOJI.keys.sorted().filter { $0 != "buddy" }.map { ($0, $0, [:]) } + CHARAS.map { ("buddy-\($0.id)", "buddy", buddyTint($0)) }
+      for (out, name, tint) in jobs {
+        guard let e = EMOJI[name], let fr = e.sizes[14], !fr.isEmpty else { continue }
+        let cw = fr.map { $0.first?.count ?? 0 }.max() ?? 0, H = 14
+        guard let ctx = CGContext(data: nil, width: cw * fr.count, height: H, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
+        for (i, f) in fr.enumerated() {
+          let x0 = i * cw + (cw - (f.first?.count ?? 0)) / 2, y0 = (H - f.count) / 2
+          for (j, row) in f.enumerated() { for (k, ch) in row.enumerated() where ch != "." {
+            ctx.setFillColor(tint[ch] ?? (ch == "k" ? cg("#3a2a24") : EMOJI_PAL[ch] ?? cg("#3a2a24"))); ctx.fill(CGRect(x: x0 + k, y: H - 1 - y0 - j, width: 1, height: 1))
+          } }
+        }
+        if let img = ctx.makeImage() { writePNG(img, a[2] + "/" + out + ".png") }
+        meta[out] = ["fps": e.fps, "frames": Double(fr.count)]
+      }
+      if let d = try? JSONSerialization.data(withJSONObject: meta, options: [.sortedKeys, .prettyPrinted]) { FileManager.default.createFile(atPath: a[2] + "/emoji.json", contents: d) }
+      print(meta.keys.sorted().joined(separator: " "))
+      exit(0)
+    }
     if a.count >= 3 && a[1] == "--notice-preview" {
       // the pet (✓ bubble) + bubbles at each font size step, placed side by side at 1x then enlarged 3x — to check the dot size is the same. Third argument = font id
       registerFont()
@@ -244,7 +299,7 @@ struct Main {
       for k in 0..<TEXT_SIZES.count {
         TEXT_SIZE = k
         let lines: [(String, CGColor)] = wrapTitle(T("api 서버 세션 네 개를 합친 통합 세션이에요", "A merged session combining four api-server sessions")).map { ($0, cg("#3a2a24")) } + [(T("끝났어요!", "Done!"), cg("#3f8a4a"))]
-        if let img = noticeImage(lines, fill: cg("#fffaf0"), edge: cg("#5a4334")) { imgs.append(img) }
+        if let img = noticeImage(lines, fill: cg("#fffaf0"), edge: cg("#5a4334"), emoji: "spark", eline: lines.count - 1) { imgs.append(img) }
         if let b = noticeImage([("3", cg("#3f8a4a"))], fill: cg("#e9f6df"), edge: cg("#5a4334"), check: true) { imgs.append(b) }
         if let b = noticeImage([("?", cg("#9a7414"))], fill: cg("#fbf0d2"), edge: cg("#5a4334")) { imgs.append(b) }
       }

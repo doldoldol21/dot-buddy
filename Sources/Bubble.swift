@@ -58,12 +58,53 @@ var CANVAS_BUBBLE = true
 var TEXT_SIZE = 1
 func textFont() -> CTFont { CTFontCreateWithName(TEXT_SIZES[TEXT_SIZE].0 as CFString, TEXT_SIZES[TEXT_SIZE].1, nil) }
 /// reveal: draw only this many characters from the start (typing). Size is always based on the full text, so the bubble does not jiggle
-func noticeImage(_ lines: [(String, CGColor)], fill: CGColor, edge: CGColor, side: Int = 0, check: Bool = false, reveal: Int = .max, tail tdx: Int = 0) -> CGImage? {
+/// A chat line with a pixel emoji is "\u{1}name\u{1}text" (text may be empty: the emoji alone). E() makes one, splitEmoji() takes it apart
+func E(_ name: String, _ text: String = "") -> String { "\u{1}\(name)\u{1}" + text }
+func splitEmoji(_ s: String) -> (String?, String) {
+  guard s.hasPrefix("\u{1}"), let r = s.dropFirst().firstIndex(of: "\u{1}") else { return (nil, s) }
+  return (String(s[s.index(after: s.startIndex)..<r]), String(s[s.index(after: r)...]))
+}
+/// Rows the Hangul ink takes on a bubble line (from the top of the line box, as noticeImage lays it out): measured once per font, so the emoji sits on the same band
+private var INK_BANDS: [String: (Int, Int)] = [:]
+private let INK_LOCK = NSLock()
+func inkBand(_ font: CTFont, _ px: Int) -> (top: Int, h: Int) {
+  let key = "\(CTFontCopyPostScriptName(font)) \(px)"
+  INK_LOCK.lock(); defer { INK_LOCK.unlock() }
+  if let b = INK_BANDS[key] { return b }
+  let lh = px + 3, W = px * 6
+  var band = (max(0, (lh - px) / 2), px)                                     // fallback: the em box in the middle of the line
+  if let c = CGContext(data: nil, width: W, height: lh, bitsPerComponent: 8, bytesPerRow: W * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+    c.setShouldAntialias(false); c.setAllowsAntialiasing(false); c.textPosition = CGPoint(x: 0, y: px / 5 + 2)
+    CTLineDraw(CTLineCreateWithAttributedString(NSAttributedString(string: "음냐한글뷁", attributes: [.font: font]) as CFAttributedString), c)
+    if let d = c.data?.assumingMemoryBound(to: UInt8.self) {
+      let rows = (0..<lh).filter { y in (0..<W).contains { d[(y * W + $0) * 4 + 3] > 127 } }   // memory row 0 is the top
+      if let t = rows.first, let b = rows.last { band = (t, b - t + 1) }
+    }
+  }
+  INK_BANDS[key] = band; return band
+}
+/// The emoji frames for a font: the icon height nearest the Hangul ink height (NeoDunggeunmo's 13 takes the 14 set), centred on the ink. nil if the name is unknown
+func emojiFrames(_ name: String?, band: (top: Int, h: Int)) -> (size: Int, frames: [[String]])? {
+  guard let name, let e = EMOJI[name] else { return nil }
+  let sz = [7, 9, 14].min { abs($0 - band.h) < abs($1 - band.h) } ?? 7
+  guard let fr = e.sizes[sz], !fr.isEmpty else { return nil }
+  return (sz, fr)
+}
+/// Colours for the "buddy" emoji (the Dot Buddy face painted as the current buddy): its body inside and line colour around, ink eyes and mouth, cheeks as the pet draws them
+func buddyTint(_ c: Chara) -> [Character: CGColor] {
+  func col(_ u: UInt32) -> CGColor { CGColor(red: CGFloat(u >> 24 & 0xff) / 255, green: CGFloat(u >> 16 & 0xff) / 255, blue: CGFloat(u >> 8 & 0xff) / 255, alpha: 1) }
+  return ["y": col(c.body), "G": col(c.line), "k": col(INK), "C": col(c.kind == .mandu ? c.accent : CHEEK)]
+}
+func noticeImage(_ lines: [(String, CGColor)], fill: CGColor, edge: CGColor, side: Int = 0, check: Bool = false, reveal: Int = .max, tail tdx: Int = 0, emoji: String? = nil, frame: Int = 0, tint: [Character: CGColor] = [:], eline: Int = 0) -> CGImage? {
   let font = textFont(), px = Int(TEXT_SIZES[TEXT_SIZE].1)
   let cts = lines.map { CTLineCreateWithAttributedString(NSAttributedString(string: $0.0, attributes: [.font: font, .foregroundColor: $0.1]) as CFAttributedString) }
   let mark = px <= 8 ? ["....g", "...g.", "g.g..", ".g..."] : [".....g", "....g.", "g..g..", ".gg...", ".g...."]   // The check mark is not in the font, so it is drawn with dots
-  let cs = px >= 14 ? 2 : 1, iw = check ? (mark[0].count + 1) * cs : 0             // Icon cell (before the first line)
-  let tw = (cts.enumerated().map { Int(ceil(CTLineGetTypographicBounds($0.element, nil, nil, nil))) + ($0.offset == 0 ? iw : 0) }.max() ?? 0)
+  let band = inkBand(font, px), emo = check ? nil : emojiFrames(emoji, band: band)
+  let el = emo == nil ? 0 : min(max(eline, 0), lines.count - 1)                 // the line the emoji sits in front of (a notice puts it on its last line, "done")
+  let ew = emo.map { $0.frames.map { $0.first?.count ?? 0 }.max() ?? 0 } ?? 0          // Emoji cell: as wide as its widest frame, so the text does not shift as it moves
+  let egap = emo == nil || lines.isEmpty || lines[el].0.isEmpty ? 0 : (emo!.size >= 14 ? 3 : 2)
+  let cs = px >= 14 ? 2 : 1, iw = check ? (mark[0].count + 1) * cs : emo != nil ? ew + egap : 0   // Icon cell (before line el)
+  let tw = (cts.enumerated().map { Int(ceil(CTLineGetTypographicBounds($0.element, nil, nil, nil))) + ($0.offset == el ? iw : 0) }.max() ?? 0)
   let lh = px + 3, padX = 4, padY = 2, tail = 4
   let bw = tw + padX * 2 + 2, bodyH = lh * lines.count + padY * 2 + 2
   let W = side == 0 ? bw : bw + tail, H = side == 0 ? bodyH + tail : bodyH
@@ -95,12 +136,23 @@ func noticeImage(_ lines: [(String, CGColor)], fill: CGColor, edge: CGColor, sid
       let top = ly + (lh - mark.count * cs) / 2 + mark.count * cs
       for (j, row) in mark.enumerated() { for (k, ch) in row.enumerated() where ch == "g" { c.fill(CGRect(x: bx + padX + 1 + k * cs, y: top - (j + 1) * cs, width: cs, height: cs)) } }
     }
-    c.textPosition = CGPoint(x: bx + padX + 1 + (i == 0 ? iw : 0), y: ly + px / 5 + 2)
+    if i == el, let emo {                                                         // Emoji: one frame, centred on the Hangul ink band of this line
+      let f = emo.frames[((frame % emo.frames.count) + emo.frames.count) % emo.frames.count], fw = f.first?.count ?? 0
+      let spare = band.h - emo.size, x0 = bx + padX + 1 + (ew - fw) / 2       // an icon a dot taller than the ink sticks out at the top
+      let alone = lines.count == 1 && lines[0].0.isEmpty                        // the emoji alone: centred in the bubble (same height as a one-line bubble), not on the ink band
+      let off = (alone ? (bodyH - 2 - emo.size) / 2 - padY : band.top + (spare < 0 ? -((1 - spare) / 2) : spare / 2)) + (emo.size - f.count) / 2
+      for (j, row) in f.enumerated() {
+        for (k, ch) in row.enumerated() where ch != "." {
+          c.setFillColor(tint[ch] ?? (ch == "k" ? lines[el].1 : EMOJI_PAL[ch] ?? lines[el].1)); c.fill(CGRect(x: x0 + k, y: ly + lh - off - j - 1, width: 1, height: 1))
+        }
+      }
+    }
+    c.textPosition = CGPoint(x: bx + padX + 1 + (i == el ? iw : 0), y: ly + px / 5 + 2)
     CTLineDraw(l, c)
   }
   return c.makeImage()
 }
-struct BubbleSpec { var lines: [(String, CGColor)], fill: CGColor, edge: CGColor, side = 0, check = false, reveal = Int.max, tail = 0 }   // Text and colors used to redraw the bubble
+struct BubbleSpec { var lines: [(String, CGColor)], fill: CGColor, edge: CGColor, side = 0, check = false, reveal = Int.max, tail = 0, emoji: String? = nil, frame = 0, tint: [Character: CGColor] = [:], eline = 0 }   // Text and colors used to redraw the bubble
 struct Notice { let pid: Int32, id: String, title: String, ask: Bool; var worked: Double? = nil; var others = 0; var tool = ""   // tool: which agent the notice is from (for decoration)
   var ids: [String] = [], openTool: String? = nil, tty: String? = nil, app: String? = nil; var permission = false   // permission: the question is a tool waiting for your OK. Merged bubble: every session in it, and the tool to open the first with; tty/app as seen when the notice was made (used if the agent has quit by the time it is clicked)
   var members: [String] { ids.isEmpty ? [id] : ids }

@@ -129,6 +129,21 @@ check("알림 — 오래 걸림", all(any(k in l for k in ["드디어", "긴 작
 check("알림 — 권한 대기는 허락 문구", all(any(k in l for k in ["허락", "실행해도", "승인"]) for l in lines("done", "mood=ask", "perm=1")), True)
 check("알림 — 질문은 끝났다고 안 함", any("끝" in l for l in lines("done", "mood=ask")), False)
 check("알림 — 밀린 수", all(l.endswith("(+2)") for l in lines("done", "high=200", "waiting=2")), True)
+# pixel emoji in chat bubbles (--lines shows one as [name]): the icon stands in for words that mean the same, some lines are the icon alone
+sl = lines("sleepy") | lines("petted", "spot=sleep")
+check("이모지 — 졸린 대사에 zzz 아이콘", any(l.startswith("[zzz]") for l in sl), True)
+check("이모지 — 아이콘이 있으면 zzz 글자는 안 씀", sorted(l for l in sl if l.startswith("[zzz]") and "zzz" in l[5:].lower()), [])
+check("이모지 — 아이콘만 있는 대사", "[zzz]" in sl, True)
+EMOJI_NAMES = {"buddy", "zzz", "heart", "wait", "spark", "party", "sweat", "bulb", "smile", "search", "pencil", "anger"}
+used = {l[1:l.index("]")] for k in ("sleepy", "petted", "welcome", "startle", "idle", "read", "edit", "test", "web", "skill", "bgStart", "bgDone", "error", "pout", "party", "dropped") for l in lines(k) if l.startswith("[")}
+check("이모지 — 대사가 쓰는 이름은 모두 그림이 있음", used - EMOJI_NAMES, set())
+with tempfile.TemporaryDirectory() as td:
+    out = os.path.join(td, "e.png"); subprocess.run([BIN, "--emoji-preview", out, "1"], capture_output=True, timeout=20)
+    hdr = open(out, "rb").read(24) if os.path.exists(out) else b""
+    check("이모지 — 미리보기 그림이 나옴", hdr[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(hdr[16:20], "big") > 400, True)
+    sd = os.path.join(td, "sheet"); subprocess.run([BIN, "--emoji-sheet", sd], capture_output=True, timeout=20)   # the design kit's bubble emoji
+    meta = json.load(open(os.path.join(sd, "emoji.json"))) if os.path.exists(os.path.join(sd, "emoji.json")) else {}
+    check("이모지 — 키트용 시트에 모든 그림과 버디 얼굴", (EMOJI_NAMES - {"buddy"}) <= set(meta) and any(k.startswith("buddy-") for k in meta), True)
 check("칭찬 — 세션 수", all("4" in l for l in lines("praise", "working=4")), True)
 check("칭찬 — 친구 수", all("5명" in l for l in lines("praise", "agents=5")), True)
 check("칭찬 — 다른 에이전트 이름", all("코덱스" in l for l in lines("praise", "working=3", "label=코덱스") if "군데" not in l and "굴리" not in l), True)
