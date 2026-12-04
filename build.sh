@@ -76,15 +76,15 @@ if [ -d bin/charas ] && ! diff -rq bin/charas "$APP/Contents/Resources/charas" >
 fi
 # Neo Dunggeunmo (OFL, GitHub release) — checks the sha256 of the downloaded file
 fetch() {  # fetch <url> <sha256> <save path>
-  [ -f "$3" ] && return 0
+  [ -f "$3" ] && [ "$(shasum -a 256 "$3" | cut -d' ' -f1)" = "$2" ] && return 0   # a file left by an older pin is fetched again
   local tmp; tmp="$(mktemp)"
   if curl -fsSL "$1" -o "$tmp" && [ "$(shasum -a 256 "$tmp" | cut -d' ' -f1)" = "$2" ]; then mv "$tmp" "$3"; else rm -f "$tmp"; ti_warn "$(m "Could not download font: $1" "글꼴을 못 받았다: $1")"; return 1; fi
 }
 fetch https://github.com/neodgm/neodgm/releases/download/v1.601/neodgm.ttf 77305267996073aae07bad9313dad2e306a4128e55bfafbed4c41558fee57b4d bin/fonts/neodgm.ttf || true
 fetch https://raw.githubusercontent.com/neodgm/neodgm/v1.601/LICENSE.txt c1997f54b659ff8bbe2addf4e7f03fb823db7d1b81b043fb2633183b1fc0c2f0 bin/fonts/neodgm-LICENSE.txt || true
 # Dot Buddy Pixel: our own font, from the design kit in dot-buddy/characters (CC BY-NC 4.0), pinned to a commit
-fetch https://raw.githubusercontent.com/dot-buddy/characters/067505775aba58a40eb3adcc480a572023957c97/design/font/DotBuddyPixel.ttf 99c1c3a6cdb8ecafefed58f578449d546271ccc544a06770b36afbb478725fa1 bin/fonts/DotBuddyPixel.ttf || true
-fetch https://raw.githubusercontent.com/dot-buddy/characters/067505775aba58a40eb3adcc480a572023957c97/design/LICENSE.md fbf32b3ce0a0e65db3d4b589197500b938e2e0038a996926af4f40c8f136cf8b bin/fonts/DotBuddyPixel-LICENSE.md || true
+fetch https://raw.githubusercontent.com/dot-buddy/characters/4786eb184b75412936046a289e75e661dbad0a3b/design/font/DotBuddyPixel.ttf 8c32073b811bdf9b36682a0f9feb294451443b32220e8fb01e9f77a79cdff984 bin/fonts/DotBuddyPixel.ttf || true
+fetch https://raw.githubusercontent.com/dot-buddy/characters/4786eb184b75412936046a289e75e661dbad0a3b/design/LICENSE.md fbf32b3ce0a0e65db3d4b589197500b938e2e0038a996926af4f40c8f136cf8b bin/fonts/DotBuddyPixel-LICENSE.md || true
 for f in Galmuri7.ttf Galmuri9.ttf Galmuri11.ttf Galmuri-LICENSE.txt neodgm.ttf neodgm-LICENSE.txt DotBuddyPixel.ttf DotBuddyPixel-LICENSE.md; do
   [ -f "bin/fonts/$f" ] && put "bin/fonts/$f" "$APP/Contents/Resources/$f"
 done
