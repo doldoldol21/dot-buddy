@@ -1,5 +1,8 @@
-<!-- docs/media/banner.png is the brand's board-pip style (dot-buddy/characters design/brand/styles/dot-buddy-board-pip.png) -->
-<h1 align="center"><img src="docs/media/banner.png" alt="Dot Buddy" width="560"></h1>
+<p align="center">
+  <img src="docs/media/icon.png" alt="Dot Buddy icon" width="128">
+</p>
+
+<h1 align="center">Dot Buddy</h1>
 
 <p align="center">English | <a href="README.ko.md">한국어</a></p>
 

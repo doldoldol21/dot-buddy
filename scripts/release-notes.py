@@ -65,13 +65,12 @@ def notes(tag):
     app, project = [], []
     for sha, subject, in_app in commits(prev, tag):
         (app if in_app else project).append(line(sha, subject))
-    # The brand's banner on top (the README's, from the tag itself so old notes keep their picture)
-    parts = [f'<p align="center"><img src="https://raw.githubusercontent.com/{REPO}/{tag}/docs/media/banner.png" alt="Dot Buddy" width="560"></p>']
+    parts = []
     if app:
         parts.append("## What's new\n" + "\n".join(app))
     if project:
         parts.append("## Behind the scenes\n" + "\n".join(project))
-    if len(parts) == 1:
+    if not parts:
         parts.append("Maintenance release.")
     extra = new_contributors(prev, tag)
     if extra:
