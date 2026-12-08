@@ -20,6 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # The brand's colours (design/brand.json in the characters repo)
+      - uses: actions/checkout@v7
+        with:
+          repository: dot-buddy/characters
+          path: .characters
+          sparse-checkout: design/brand.json
+          sparse-checkout-cone-mode: false
       - uses: actions/configure-pages@v6
       - name: Build the page
         run: python3 scripts/site.py _site

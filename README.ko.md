@@ -1,8 +1,5 @@
-<p align="center">
-  <img src="docs/media/icon.png" alt="도트 친구 아이콘" width="128">
-</p>
-
-<h1 align="center">도트 친구 (Dot Buddy)</h1>
+<!-- docs/media/banner.png 은 브랜드 스타일 board-pip 이에요(dot-buddy/characters design/brand/styles/dot-buddy-board-pip.png) -->
+<h1 align="center"><img src="docs/media/banner.png" alt="도트 친구 (Dot Buddy)" width="560"></h1>
 
 <p align="center"><a href="README.md">English</a> | 한국어</p>
 

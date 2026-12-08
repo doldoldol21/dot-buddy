@@ -25,6 +25,9 @@ PAGES = [  # (source, output dir relative to the site, lang, title)
 SUB = {src: sub for src, sub, _, _ in PAGES}
 # The same page in the other language: README.md ↔ README.ko.md, EVENTS.md ↔ EVENTS.ko.md
 TWIN = {src: (src.replace(".ko.md", ".md") if src.endswith(".ko.md") else src[:-3] + ".ko.md") for src, _, _, _ in PAGES}
+# The brand's colours come from the design kit's brand.json in dot-buddy/characters (CI checks it out into .characters;
+# BRAND_JSON points elsewhere, e.g. a local checkout). The rest are the page's own.
+BRAND = Path(os.environ.get("BRAND_JSON") or ROOT / ".characters/design/brand.json")
 
 
 def render(md: str) -> str:
@@ -89,8 +92,8 @@ TEMPLATE = """<!doctype html>
 <meta property="og:image" content="{SITE}docs/media/social-preview.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-:root {{ --bg: #fbfaf7; --fg: #1f2328; --muted: #59636e; --line: #d8dee4; --code: #f2f0eb; --link: #0b62d6; --accent: #e8743b; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --bg: #111316; --fg: #e6e8eb; --muted: #9aa4ae; --line: #30363d; --code: #1b1f24; --link: #6cb0ff; --accent: #f08a50; }} }}
+:root {{ --bg: {paper}; --fg: #1f2328; --muted: #59636e; --line: #d8dee4; --code: #f2f0eb; --link: #0b62d6; --accent: {accent}; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --bg: #111316; --fg: #e6e8eb; --muted: #9aa4ae; --line: #30363d; --code: #1b1f24; --link: #6cb0ff; --accent: {accent_dark}; }} }}
 * {{ box-sizing: border-box; }}
 html {{ -webkit-text-size-adjust: 100%; }}
 body {{ margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.65 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", "Noto Sans KR", sans-serif; }}
@@ -147,6 +150,9 @@ def main():
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    if not BRAND.exists():
+        sys.exit(f"{BRAND} not found: check out dot-buddy/characters into .characters, or set BRAND_JSON")
+    colors = json.loads(BRAND.read_text())["colors"]
     for src, sub, lang, title in PAGES:
         md = (ROOT / src).read_text()
         md = re.sub(r"<!--.*?-->", "", md, flags=re.S)               # notes for maintainers stay out of the page
@@ -157,6 +163,7 @@ def main():
         ko = lang == "ko"
         twin = SUB[TWIN[src]]
         page = TEMPLATE.format(
+            paper=colors["paper"]["hex"], accent=colors["accent"]["hex"], accent_dark=colors["accent"]["dark"],
             lang=lang, title=html.escape(title), desc=desc, url=SITE + sub, SITE=SITE, REPO=REPO, prefix=prefix, body=body,
             home="ko/" if ko else "", brand="도트 친구" if ko else "Dot Buddy",
             other=twin, other_label="English" if ko else "한국어",
