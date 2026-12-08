@@ -25,7 +25,7 @@ Accessories are on unless you turn them off: right-click the pet → **Turn Off 
 
 ## Coming up
 
-| Date | |
+| Date | Event |
 |---|---|
 | December 31 | Coming soon |
 | January 1 | Coming soon |
