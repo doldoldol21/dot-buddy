@@ -52,6 +52,8 @@ def fix(body: str, prefix: str) -> str:
                   lambda m: f'<{m[1]}{m[2]} id="{slug(m[3], seen)}">{m[3]}</{m[1]}>', body, flags=re.S)
     # Images are wrapped in a link to the image file itself; keep just the image
     body = re.sub(r'<a target="_blank" rel="noopener noreferrer" href="[^"]*"><img ([^>]*)></a>', r"<img \1>", body)
+    # GitHub's renderer marks every outside link nofollow; the gallery is our own site, so let it count as a link
+    body = re.sub(r'(<a href="https://dot-buddy\.github\.io/[^"]*") rel="nofollow"', r"\1", body)
 
     def url(m):
         attr, u = m[1], m[2]
