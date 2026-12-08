@@ -324,7 +324,7 @@ struct Main {
           guard let ctx = CGContext(data: nil, width: S, height: S, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { continue }
           let r = CGRect(x: 0, y: 0, width: S, height: S).insetBy(dx: CGFloat(S) * 0.08, dy: CGFloat(S) * 0.08)
           ctx.addPath(CGPath(roundedRect: r, cornerWidth: CGFloat(S) * 0.2, cornerHeight: CGFloat(S) * 0.2, transform: nil))
-          ctx.setFillColor(CGColor(red: 1.0, green: 0.914, blue: 0.651, alpha: 1)); ctx.fillPath()   // soft yellow (#ffe9a6), the opposite of Pip's blue
+          ctx.setFillColor(CGColor(srgbRed: 1, green: 0xe9 / 255, blue: 0xa6 / 255, alpha: 1)); ctx.fillPath()   // soft yellow (#ffe9a6), the opposite of Pip's blue; sRGB like the sprites, or it shifts to #ffecb5
           ctx.interpolationQuality = .none
           var p = Pose(); p.eyes = .happy
           if let img = draw(CHARAS[0], p).image() {
