@@ -1361,11 +1361,11 @@ final class Pet: NSObject, NSMenuDelegate {
     profile("render") { render(t) }
     profile("notice") { stepNotice(t) }
     profile("chat") { stepChat(t) }
-    // Only actions that change position get 30 per second, in-place animations 12, and 4 while sleeping
+    // Actions that change position get 60 per second (the sprite keeps its own frame rate), in-place animations 12, and 4 while sleeping
     let fps: Double
     switch act {
     case .fall, .jump, .drag, .slide, .dive: fps = 60                                         // Throws and jumps follow the display refresh smoothly (brief, so the cost is small)
-    case .walk, .roll, .walkTo, .sneak, .stalk, .follow, .walkOff, .stroll: fps = 24
+    case .walk, .roll, .walkTo, .sneak, .stalk, .follow, .walkOff, .stroll: fps = 60      // Moving across the screen: at 24 a step showed on a 120 Hz display; 60 cost no measurable CPU (2 min each, 2.7 vs 3.3%, 2026-12-11)
     case .climb, .descend: fps = t < climbRestUntil ? 6 : 24
     case .react, .cheer, .hum, .sitEdge, .hang, .peek, .yawn, .stretch: fps = 12
     case .sleep: fps = t < cheerUntil || chatUntil > t ? 12 : 3              // z rises slowly, so 3 is enough
