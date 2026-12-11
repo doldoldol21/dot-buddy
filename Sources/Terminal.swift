@@ -7,7 +7,7 @@ import ServiceManagement
 // Clicking a notification goes to the terminal the session is running in. Order:
 //   (1) the "open" command in tools.json (per tool, or "*" for all) — the user can attach any terminal
 //   (2) find the app that launched the session process (walking up the parents; if that fails, the 'responsible app' macOS knows) and pick its tab
-//       — cmux and WezTerm (CLI), Terminal, iTerm2 and Ghostty (AppleScript, found by tty). An app with no way to pick a tab is only brought to the front
+//       — cmux, WezTerm and kitty (CLI), Terminal, iTerm2 and Ghostty (AppleScript, found by tty). An app with no way to pick a tab is only brought to the front
 //       — inside tmux, the pane is picked with tmux first, then the terminal tab that shows that tmux session
 // Reads the tty and parents with libproc, without any external program (does not spawn ps).
 /// Run one external command — killed after timeout seconds if it hangs (so a stuck cmux or osascript cannot stop the notification from ever showing)
@@ -70,6 +70,7 @@ let TAB_PICKERS: [String: (NSRunningApplication, String) -> Bool] = [
   "com.googlecode.iterm2": { _, tty in osa(["tell application id \"com.googlecode.iterm2\"", "repeat with w in windows", "repeat with t in tabs of w", "repeat with s in sessions of t",
                                              "if tty of s is item 1 of argv then", "select w", "select t", "select s", "return \"ok\"", "end if", "end repeat", "end repeat", "end repeat", "end tell"], tty) },
   "com.github.wez.wezterm": { app, tty in weztermFocus(app, tty: tty) },
+  "net.kovidgoyal.kitty": { app, tty in kittyFocus(app, tty: tty) },
   "com.mitchellh.ghostty": { _, tty in osa(["tell application id \"com.mitchellh.ghostty\"", "repeat with t in terminals",                 // Ghostty 1.4+ (AppleScript); focus selects the tab too
                                              "if tty of t is item 1 of argv then", "focus t", "return \"ok\"", "end if", "end repeat", "end tell"], tty) },
 ]
@@ -81,6 +82,34 @@ func weztermFocus(_ app: NSRunningApplication, tty: String) -> Bool {
         let d = run(cli, ["cli", "list", "--format", "json"]), let panes = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]],
         let id = panes.first(where: { sameTTY($0["tty_name"] as? String ?? "", tty) })?["pane_id"] as? Int else { return false }
   return run(cli, ["cli", "activate-pane", "--pane-id", "\(id)"]) != nil
+}
+/// kitty: with `allow_remote_control` and `listen_on unix:…` in kitty.conf, kitty listens on a unix socket. Find it among kitty's open files,
+/// list the windows over it, and focus the one whose shell is on that tty. Without remote control there is no socket, so false
+func kittyFocus(_ app: NSRunningApplication, tty: String) -> Bool {
+  guard let cli = [app.bundleURL?.appendingPathComponent("Contents/MacOS/kitten").path, "/opt/homebrew/bin/kitten", "/usr/local/bin/kitten"].compactMap({ $0 }).first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else { return false }
+  for sock in unixSockets(app.processIdentifier) {
+    guard let d = run(cli, ["@", "--to", "unix:" + sock, "ls"]), let osw = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]] else { continue }
+    let wins = osw.flatMap { ($0["tabs"] as? [[String: Any]] ?? []).flatMap { $0["windows"] as? [[String: Any]] ?? [] } }
+    guard let id = wins.first(where: { sameTTY(ttyPath(Int32($0["pid"] as? Int ?? 0)) ?? "", tty) })?["id"] as? Int else { continue }
+    return run(cli, ["@", "--to", "unix:" + sock, "focus-window", "--match", "id:\(id)"]) != nil
+  }
+  return false
+}
+/// Paths of the unix sockets a process has open (libproc, no lsof). A listening socket and the connections it accepted share a path, so each once
+func unixSockets(_ pid: Int32) -> [String] {
+  let n = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, nil, 0); guard n > 0 else { return [] }
+  let w = MemoryLayout<proc_fdinfo>.stride
+  var fds = [proc_fdinfo](repeating: proc_fdinfo(), count: Int(n) / w + 8)
+  let got = proc_pidinfo(pid, PROC_PIDLISTFDS, 0, &fds, Int32(fds.count * w))
+  var out: [String] = []
+  for f in fds.prefix(Int(max(0, got)) / w) where f.proc_fdtype == UInt32(PROX_FDTYPE_SOCKET) {
+    var si = socket_fdinfo(); let sz = Int32(MemoryLayout<socket_fdinfo>.size)
+    guard proc_pidfdinfo(pid, f.proc_fd, PROC_PIDFDSOCKETINFO, &si, sz) == sz, si.psi.soi_family == AF_UNIX else { continue }
+    var sun = si.psi.soi_proto.pri_un.unsi_addr.ua_sun
+    let path = withUnsafeBytes(of: &sun.sun_path) { String(decoding: $0.prefix(while: { $0 != 0 }), as: UTF8.self) }   // a full 104-byte path has no NUL
+    if !path.isEmpty && !out.contains(path) { out.append(path) }
+  }
+  return out
 }
 /// A session inside tmux runs on a tmux pane's tty, not on a terminal tab's. Find that pane and the terminal showing it:
 /// the client that used that tmux session last, or if none is attached, the client used last (which gets switched over to it)
