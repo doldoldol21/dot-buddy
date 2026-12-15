@@ -17,7 +17,7 @@
 .db-walker { position: fixed; left: 0; bottom: env(safe-area-inset-bottom, 0); z-index: 50; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .db-walker-sprite { image-rendering: pixelated; background-repeat: no-repeat; }
 .db-walker-bubble { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; padding: 3px 8px; white-space: nowrap;
-  font: 600 13px/1.4 system-ui, sans-serif; color: #3a2a24; background: #fffaf0; border: 2px solid #5a4334; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  font: 600 13px/1.4 system-ui, sans-serif; color: #1f3554; background: #fbfaf7; border: 2px solid #1f3554; border-radius: 6px; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .db-walker-bubble.on { opacity: 1; }
 body { padding-bottom: 72px; }                                     /* room so it never sits on the footer text */
 @media print { .db-walker { display: none; } }`;

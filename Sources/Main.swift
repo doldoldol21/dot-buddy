@@ -252,7 +252,7 @@ struct Main {
         var nb = 0                                                                     // the "buddy" face rows use the first few built-in buddies' colours
         cells.append(samples.compactMap { l in
           let (e, t) = splitEmoji(l), tint = e == "buddy" ? buddyTint(CHARAS[min(nb, CHARAS.count - 1)]) : [:]; if e == "buddy" { nb += 1 }
-          return noticeImage([(t, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), emoji: e, frame: frame, tint: tint)
+          return noticeImage([(t, BubbleColor.ink.cg)], fill: BubbleColor.chatFill.cg, edge: BubbleColor.chatEdge.cg, emoji: e, frame: frame, tint: tint)
         })
       }
       let colW = cols.indices.map { c in (cells[c].map(\.width).max() ?? 0) * cols[c].2 }, rowH = samples.indices.map { r in cols.indices.map { c in cells[c][r].height * cols[c].2 }.max() ?? 0 }
@@ -281,7 +281,7 @@ struct Main {
         for (i, f) in fr.enumerated() {
           let x0 = i * cw + (cw - (f.first?.count ?? 0)) / 2, y0 = (H - f.count) / 2
           for (j, row) in f.enumerated() { for (k, ch) in row.enumerated() where ch != "." {
-            ctx.setFillColor(tint[ch] ?? (ch == "k" ? cg("#3a2a24") : EMOJI_PAL[ch] ?? cg("#3a2a24"))); ctx.fill(CGRect(x: x0 + k, y: H - 1 - y0 - j, width: 1, height: 1))
+            ctx.setFillColor(tint[ch] ?? (ch == "k" ? BubbleColor.ink.cg : EMOJI_PAL[ch] ?? BubbleColor.ink.cg)); ctx.fill(CGRect(x: x0 + k, y: H - 1 - y0 - j, width: 1, height: 1))
           } }
         }
         if let img = ctx.makeImage() { writePNG(img, a[2] + "/" + out + ".png") }
@@ -298,10 +298,10 @@ struct Main {
       var imgs: [CGImage] = []
       for k in 0..<TEXT_SIZES.count {
         TEXT_SIZE = k
-        let lines: [(String, CGColor)] = wrapTitle(T("api 서버 세션 네 개를 합친 통합 세션이에요", "A merged session combining four api-server sessions")).map { ($0, cg("#3a2a24")) } + [(T("끝났어요!", "Done!"), cg("#3f8a4a"))]
-        if let img = noticeImage(lines, fill: cg("#fffaf0"), edge: cg("#5a4334"), emoji: "spark", eline: lines.count - 1) { imgs.append(img) }
-        if let b = noticeImage([("3", cg("#3f8a4a"))], fill: cg("#e9f6df"), edge: cg("#5a4334"), check: true) { imgs.append(b) }
-        if let b = noticeImage([("?", cg("#9a7414"))], fill: cg("#fbf0d2"), edge: cg("#5a4334")) { imgs.append(b) }
+        let lines: [(String, CGColor)] = wrapTitle(T("api 서버 세션 네 개를 합친 통합 세션이에요", "A merged session combining four api-server sessions")).map { ($0, BubbleColor.ink.cg) } + [(T("끝났어요!", "Done!"), BubbleColor.done.cg)]
+        if let img = noticeImage(lines, fill: BubbleColor.fill.cg, edge: BubbleColor.edge.cg, emoji: "spark", eline: lines.count - 1) { imgs.append(img) }
+        if let b = noticeImage([("3", BubbleColor.done.cg)], fill: BubbleColor.doneFill.cg, edge: BubbleColor.edge.cg, check: true) { imgs.append(b) }
+        if let b = noticeImage([("?", BubbleColor.ask.cg)], fill: BubbleColor.askFill.cg, edge: BubbleColor.edge.cg) { imgs.append(b) }
       }
       var pp = Pose(); pp.eyes = .happy; pp.bubble = .check; pp.count = 2
       guard let pet = draw(CHARAS[1], pp).image() else { return }
@@ -395,8 +395,8 @@ struct Main {
     }
     if a.count >= 3 && a[1] == "--bubble-preview" {                                // bubble tail in three directions (down, left, right) at 4x
       registerFont(); FONT_FAMILY = 1; TEXT_SIZE = 1
-      let imgs = [0, -1, 1].compactMap { noticeImage([(T("말풍선 꼬리 \($0)", "Bubble tail \($0)"), cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), side: $0) }
-        + [-99, 12].compactMap { noticeImage([(T("밀린 꼬리 \($0)", "Shifted tail \($0)"), cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), tail: $0) }   // top bubble shifted away from the screen edge
+      let imgs = [0, -1, 1].compactMap { noticeImage([(T("말풍선 꼬리 \($0)", "Bubble tail \($0)"), BubbleColor.ink.cg)], fill: BubbleColor.chatFill.cg, edge: BubbleColor.chatEdge.cg, side: $0) }
+        + [-99, 12].compactMap { noticeImage([(T("밀린 꼬리 \($0)", "Shifted tail \($0)"), BubbleColor.ink.cg)], fill: BubbleColor.chatFill.cg, edge: BubbleColor.chatEdge.cg, tail: $0) }   // top bubble shifted away from the screen edge
       let W = imgs.map(\.width).reduce(0, +) + 10 * (imgs.count + 1), H = (imgs.map(\.height).max() ?? 10) + 20, S = 4
       guard let ctx = CGContext(data: nil, width: W * S, height: H * S, bitsPerComponent: 8, bytesPerRow: 0, space: RGB_SPACE, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
       ctx.setFillColor(CGColor(red: 0.62, green: 0.74, blue: 0.55, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: W * S, height: H * S)); ctx.interpolationQuality = .none
@@ -406,8 +406,8 @@ struct Main {
     if a.count >= 3 && a[1] == "--typing-preview" {                                // typing indicator "..." (1·2·3 dots) → typing one character at a time, top to bottom at 3x (checks that the bubble size stays the same)
       registerFont(); FONT_FAMILY = 1; TEXT_SIZE = 1
       let msg = T("타이핑 시험이에요, 잘 보여요?", "This is a typing test, can you see it?")
-      let imgs = [1, 2, 3].compactMap { noticeImage([("...", cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), reveal: $0) }
-        + [1, 4, 9, msg.count].compactMap { noticeImage([(msg, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), reveal: $0) }
+      let imgs = [1, 2, 3].compactMap { noticeImage([("...", BubbleColor.ink.cg)], fill: BubbleColor.chatFill.cg, edge: BubbleColor.chatEdge.cg, reveal: $0) }
+        + [1, 4, 9, msg.count].compactMap { noticeImage([(msg, BubbleColor.ink.cg)], fill: BubbleColor.chatFill.cg, edge: BubbleColor.chatEdge.cg, reveal: $0) }
       let W = (imgs.map(\.width).max() ?? 10) + 20, H = imgs.map(\.height).reduce(0, +) + 10 * (imgs.count + 1), S = 3
       guard let ctx = CGContext(data: nil, width: W * S, height: H * S, bitsPerComponent: 8, bytesPerRow: 0, space: RGB_SPACE, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { exit(1) }
       ctx.setFillColor(CGColor(red: 0.62, green: 0.74, blue: 0.55, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: W * S, height: H * S)); ctx.interpolationQuality = .none

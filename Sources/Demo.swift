@@ -74,7 +74,7 @@ func demoGIF(_ out: String, scene: String) -> Bool {
   registerFont(); CANVAS_BUBBLE = false
   FONT_FAMILY = FONT_FAMILIES.firstIndex { $0.id == "galmuri" } ?? 0; TEXT_SIZE = 1
   ALL_CHARAS = mergeCharas(loadCustomCharas())
-  let paper = cg("#fffaf0"), edge = cg("#5a4334"), ink = cg("#3a2a24"), green = cg("#3f8a4a"), gold = cg("#9a7414")
+  let paper = BubbleColor.fill.cg, edge = BubbleColor.edge.cg, ink = BubbleColor.ink.cg, green = BubbleColor.done.cg, gold = BubbleColor.ask.cg
   var frames: [CGImage] = []
   switch scene {
   case "characters":
@@ -127,8 +127,8 @@ func demoGIF(_ out: String, scene: String) -> Bool {
     let win = CGRect(x: 300, y: 34, width: 380, height: 120), top = Int(win.maxY)
     let walkFrom = 330, walkTo = 470
     let done = noticeImage([("api-server", ink), (T("끝났어요!", "Done!"), green)], fill: paper, edge: edge)
-    let badge = noticeImage([("1", green)], fill: cg("#e9f6df"), edge: edge, check: true)
-    let ask = noticeImage([("web-app", ink), (T("물어볼 게 있대요", "Has a question for you"), gold)], fill: cg("#fbf0d2"), edge: edge)
+    let badge = noticeImage([("1", green)], fill: BubbleColor.doneFill.cg, edge: edge, check: true)
+    let ask = noticeImage([("web-app", ink), (T("물어볼 게 있대요", "Has a question for you"), gold)], fill: BubbleColor.askFill.cg, edge: edge)
     let say = T("테스트 돌리는 중~", "Running the tests~")
     for i in 0..<Int(FPS * 12) {
       let t = Double(i) / FPS
@@ -140,7 +140,7 @@ func demoGIF(_ out: String, scene: String) -> Bool {
       case ..<5.5:                                                               // the agent is working: laptop out, a little chatter
         var p = packPose(ch, "work", t); p.laptop = Int(t * 6) % 2
         let head = st.pet(ch, p, x: walkTo, footY: top)
-        if t > 3.0 { st.bubble(noticeImage([(say, ink)], fill: cg("#ffffff"), edge: cg("#8a7a68"), reveal: Int((t - 3.0) * 14) + 1), cx: walkTo, bottomY: head + 6) }
+        if t > 3.0 { st.bubble(noticeImage([(say, ink)], fill: BubbleColor.chatFill.cg, edge: BubbleColor.chatEdge.cg, reveal: Int((t - 3.0) * 14) + 1), cx: walkTo, bottomY: head + 6) }
       case ..<9:                                                                 // done: a hop, confetti, the notice and the ✓ badge
         var p = packPose(ch, "cheer", t); p.confetti = min(1, (t - 5.5) / 1.6); p.fx = 2; p.fxK = min(1, (t - 5.5) / 2)
         let hop = t - 5.5 < 0.4 ? Int(sin((t - 5.5) / 0.4 * .pi) * 20) : 0

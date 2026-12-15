@@ -41,6 +41,12 @@ jobs:
       - name: Pre-check rules
         run: python3 -I tests/test_precheck.py
 
+      # Sources/Tokens.swift is a copy of the shared design tokens: it must match the tag it came from
+      - name: Design tokens match their source
+        env:
+          TOKENS_TAG: tokens-v1.0.0
+        run: curl -fsSL --retry 3 "https://raw.githubusercontent.com/dot-buddy/characters/$TOKENS_TAG/design/tokens/dist/dot-buddy.tokens.swift" | diff - Sources/Tokens.swift
+
       - name: Contributors list
         run: python3 -I tests/test_contributors.py
 

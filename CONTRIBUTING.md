@@ -72,6 +72,7 @@ Everything is plain Swift and AppKit compiled with `swiftc`. There is no Xcode p
 | `Sources/Terminal.swift` | Click-to-jump: finding the terminal app and tab for a session |
 | `Sources/Chatter.swift` | Following a working session's transcript, and everything the pet says |
 | `Sources/Bubble.swift` | Drawing speech bubbles with the pixel fonts; saved settings |
+| `Sources/Theme.swift`, `Sources/Tokens.swift` | Bubble colors by meaning, and the shared design tokens they come from. `Tokens.swift` is a copy of a tagged file in [dot-buddy/characters](https://github.com/dot-buddy/characters/tree/main/design/tokens): change colors there, not here |
 | `Sources/Draw.swift` | Pixel drawing: poses, props, character effects |
 | `Sources/Charas.swift` | Built-in characters, the character pack loader, Codex pet import and export |
 | `Sources/Lang.swift` | Language selection and the `T()` helpers |

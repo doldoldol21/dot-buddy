@@ -1886,16 +1886,16 @@ final class Pet: NSObject, NSMenuDelegate {
       let (text, ink, fill): (String, CGColor, CGColor) = {
         switch p.bubble {
         case .ask where perm: return (pick(n == 1 ? T(["\(ga(who)) 허락을 기다려요", "\(who) 실행 허락이 필요해요"], ["\(who) needs your OK", "\(who) is waiting for approval"])
-                                                   : T(["\(who) \(n)곳이 허락을 기다려요", "\(who) 허락 \(n)건 대기 중"], ["\(n) \(who) sessions need your OK", "\(n) approvals waiting on you"])), cg("#9a7414"), cg("#fbf0d2"))
+                                                   : T(["\(who) \(n)곳이 허락을 기다려요", "\(who) 허락 \(n)건 대기 중"], ["\(n) \(who) sessions need your OK", "\(n) approvals waiting on you"])), BubbleColor.ask.cg, BubbleColor.askFill.cg)
         case .ask: return (pick(n == 1 ? T(["\(ga(who)) 물어볼 게 있대요", "\(ga(who)) 대답을 기다려요", "\(who) 질문이 하나 있어요"], ["\(who) has a question", "\(who) is waiting on you", "\(who) needs your answer"])       // Attach the agent name so even a first-time user knows who is waiting
-                                       : T(["\(who) \(n)곳이 대답을 기다려요", "\(who) 질문이 \(n)개예요", "\(who) \(n)곳이 물어볼 게 있대요"], ["\(n) \(who) sessions need you", "\(who) has \(n) questions", "\(n) questions from \(who)"])), cg("#9a7414"), cg("#fbf0d2"))
-        case .bang: return ("!", cg("#c9504a"), cg("#fffaf0"))
-        case .dots: return ("…", cg("#5a4334"), cg("#fffaf0"))
+                                       : T(["\(who) \(n)곳이 대답을 기다려요", "\(who) 질문이 \(n)개예요", "\(who) \(n)곳이 물어볼 게 있대요"], ["\(n) \(who) sessions need you", "\(who) has \(n) questions", "\(n) questions from \(who)"])), BubbleColor.ask.cg, BubbleColor.askFill.cg)
+        case .bang: return ("!", BubbleColor.alert.cg, BubbleColor.fill.cg)
+        case .dots: return ("…", BubbleColor.edge.cg, BubbleColor.fill.cg)
         default: return (pick(n == 1 ? T(["\(who) 작업이 끝났어요", "\(ga(who)) 확인을 기다려요", "\(who) 작업 하나 다 됐어요!"], ["\(who) finished a task", "\(who) is ready for review", "\(who) is all done!"])
-                                     : T(["\(who) 작업 \(n)개가 끝났어요", "\(who) \(n)곳이 확인을 기다려요", "다 된 \(who) 작업 \(n)개!"], ["\(who) finished \(n) tasks", "\(n) \(who) tasks to check", "\(n) \(who) tasks done!"])), cg("#3f8a4a"), cg("#e9f6df"))
+                                     : T(["\(who) 작업 \(n)개가 끝났어요", "\(who) \(n)곳이 확인을 기다려요", "다 된 \(who) 작업 \(n)개!"], ["\(who) finished \(n) tasks", "\(n) \(who) tasks to check", "\(n) \(who) tasks done!"])), BubbleColor.done.cg, BubbleColor.doneFill.cg)
         }
       }()
-      var spec = BubbleSpec(lines: [(text, ink)], fill: fill, edge: cg("#5a4334")); spec.check = p.bubble == .check
+      var spec = BubbleSpec(lines: [(text, ink)], fill: fill, edge: BubbleColor.edge.cg); spec.check = p.bubble == .check
       spec.side = badgeWin.isVisible ? badgeSpec?.side ?? 0 : 0
       if let img = noticeImage(spec.lines, fill: spec.fill, edge: spec.edge, side: spec.side, check: spec.check) { presentBubble(badgeWin, badgeView, &badgeSpec, spec, img) }
     }
@@ -1947,9 +1947,9 @@ final class Pet: NSObject, NSMenuDelegate {
       if prof { FileHandle.standardError.write("  bubble notice t=\(String(format: "%.2f", t)) \(n.title)\n".data(using: .utf8)!) }
       let tail = doneLine(n)                                                   // The text is chosen on main (together with the recent-lines history)
       let st = toolStyle(n.tool)                                               // Per-agent styling (tools.json)
-      let fill = cg(n.ask ? st.askFill ?? "#fbf0d2" : st.fill ?? "#fffaf0"), edge = cg(st.edge ?? "#5a4334"), ink = cg(st.titleColor ?? "#3a2a24")
+      let fill = (n.ask ? st.askFill : st.fill).map(cg) ?? (n.ask ? BubbleColor.askFill : BubbleColor.fill).cg, edge = st.edge.map(cg) ?? BubbleColor.edge.cg, ink = st.titleColor.map(cg) ?? BubbleColor.ink.cg
       let title = st.showLabel ? "\(st.label ?? n.tool) · \(n.title)" : n.title
-      let lines: [(String, CGColor)] = wrapTitle(title).map { ($0, ink) } + [(tail, n.ask ? cg("#9a7414") : cg("#3f8a4a"))]
+      let lines: [(String, CGColor)] = wrapTitle(title).map { ($0, ink) } + [(tail, n.ask ? BubbleColor.ask.cg : BubbleColor.done.cg)]
       var sp = BubbleSpec(lines: lines, fill: fill, edge: edge)
       if !n.ask && emojiOn { sp.emoji = "spark"; sp.eline = lines.count - 1 }  // "done" twinkles in front of its last line, like the chat's "background finished"
       noticeT0 = t; noticeAsked = -1; renderNotice(sp, n.id)
@@ -2173,10 +2173,10 @@ final class Pet: NSObject, NSMenuDelegate {
     let tint = emo == "buddy" ? buddyTint(chara) : [:]
     let side = chatWin.isVisible ? chatSpec?.side ?? 0 : 0, tail = chatWin.isVisible ? chatSpec?.tail ?? 0 : 0   // A newly appearing line is drawn with the tail on top, and the position is decided when it is shown
     sceneQ.async { [weak self] in
-      let img = self?.profile("say") { noticeImage([(text, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68"), side: side, reveal: reveal, tail: tail, emoji: emo, frame: frame, tint: tint) }
+      let img = self?.profile("say") { noticeImage([(text, BubbleColor.ink.cg)], fill: BubbleColor.chatFill.cg, edge: BubbleColor.chatEdge.cg, side: side, reveal: reveal, tail: tail, emoji: emo, frame: frame, tint: tint) }
       DispatchQueue.main.async {
         guard let self, let img = img ?? nil, token == self.sayToken, self.chatUntil > self.now else { return }
-        var sp = BubbleSpec(lines: [(text, cg("#3a2a24"))], fill: cg("#ffffff"), edge: cg("#8a7a68")); sp.side = side; sp.reveal = reveal; sp.tail = tail; sp.emoji = emo; sp.frame = frame; sp.tint = tint
+        var sp = BubbleSpec(lines: [(text, BubbleColor.ink.cg)], fill: BubbleColor.chatFill.cg, edge: BubbleColor.chatEdge.cg); sp.side = side; sp.reveal = reveal; sp.tail = tail; sp.emoji = emo; sp.frame = frame; sp.tint = tint
         self.presentBubble(self.chatWin, self.chatView, &self.chatSpec, sp, img)
       }
     }

@@ -324,17 +324,17 @@ func draw(_ ch: Chara, _ p: Pose) -> Canvas {
 
   // Speech bubble (for the preview image; the app draws it with noticeImage, in the same shape and dot size as the bubble)
   if p.bubble != .none && CANVAS_BUBBLE {
-    let edge = rgba("#5a4334")
+    let edge = BubbleColor.edge.rgba
     let digits = p.count > 1 ? String(min(p.count, 99)) : ""
     let bw = 11 + digits.count * 4, bx = cx - bw / 2, by = max(0, top - 13 - max(0, (KIND_TOP[ch.kind] ?? 0) - 2))
-    let fill = p.bubble == .ask ? rgba("#fbf0d2") : p.bubble == .check ? rgba("#e9f6df") : rgba("#fffaf0")
+    let fill = p.bubble == .ask ? BubbleColor.askFill.rgba : p.bubble == .check ? BubbleColor.doneFill.rgba : BubbleColor.fill.rgba
     cv.rect(bx + 1, by, bw - 2, 9, edge); cv.rect(bx, by + 1, bw, 7, edge); cv.rect(bx + 1, by + 1, bw - 2, 7, fill)
     cv.rect(cx - 1, by + 9, 2, 1, edge); cv.set(cx - 1, by + 8, fill); cv.set(cx, by + 8, fill)
     switch p.bubble {
-    case .check: cv.sprite(["....g", "...g.", "g.g..", ".g..."], bx + 3, by + 3, ["g": rgba("#3f8a4a")])
-    case .ask: cv.sprite(["kkk", "..k", ".k.", "...", ".k."], bx + 4, by + 2, ["k": rgba("#9a7414")])
+    case .check: cv.sprite(["....g", "...g.", "g.g..", ".g..."], bx + 3, by + 3, ["g": BubbleColor.done.rgba])
+    case .ask: cv.sprite(["kkk", "..k", ".k.", "...", ".k."], bx + 4, by + 2, ["k": BubbleColor.ask.rgba])
     case .dots: for k in 0..<3 { cv.set(bx + 3 + k * 2, by + 5, edge) }
-    case .bang: cv.rect(bx + 5, by + 2, 1, 3, rgba("#c9504a")); cv.set(bx + 5, by + 6, rgba("#c9504a"))
+    case .bang: cv.rect(bx + 5, by + 2, 1, 3, BubbleColor.alert.rgba); cv.set(bx + 5, by + 6, BubbleColor.alert.rgba)
     case .none: break
     }
     for (i, d) in digits.enumerated() { cv.sprite(DIGITS[Int(String(d))!], bx + 9 + i * 4, by + 2, ["k": INK]) }
