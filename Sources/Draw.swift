@@ -346,7 +346,7 @@ func draw(_ ch: Chara, _ p: Pose) -> Canvas {
   if p.hands {                                       // Two hands raised above the head (hands gripping an edge)
     for hx in [cx - 5, cx + 3] { cv.rect(hx, top - 3, 2, 3, ch.body); cv.set(hx, top - 3, ch.line); cv.set(hx + 1, top - 3, ch.line) }
   }
-  if p.wave >= 0 {                                   // Waving the right arm (2x3 arm, outlined)
+  if p.wave >= 0, ch.sprite?.motions["wave"] == nil || p.motion != "wave" {   // Waving the right arm (2x3 arm, outlined); a pack's own waving frames already have it (a second hand floated beside the body)
     let hy = top + 1 - p.wave * 2
     cv.sprite([".oo.", "obbo", "obbo", ".oo."], left + w - 1, hy, pal); cv.set(left + w - 1, hy + 4, ch.line)   // A round raised hand
   }
