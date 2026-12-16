@@ -189,6 +189,8 @@ DOTBUDDY=dotbuddy   # or the full path inside the app
 
 [docs/agents.md](docs/agents.md) has copy-paste setups for Codex CLI, Gemini CLI, Cursor, opencode and Aider.
 
+If your own Mac app has a little character in it, the pet can drop in and say hello: [docs/visits.md](docs/visits.md).
+
 ## Custom characters
 
 <p align="center"><img src="docs/media/characters.gif" alt="The seven built-in characters: Pip, Dumpling, Acorn, Sprout, Cloud, Candle and Pebble" width="720"></p>

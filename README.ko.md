@@ -184,6 +184,8 @@ DOTBUDDY=dotbuddy   # 또는 앱 안의 전체 경로
 
 Codex CLI, Gemini CLI, Cursor, opencode, Aider 설정은 [docs/agents.md](docs/agents.md)에 복사해서 쓸 수 있게 정리해 뒀어요(영어).
 
+직접 만든 맥 앱에 작은 캐릭터가 있다면 버디가 놀러 가서 인사할 수 있어요. 방법은 [docs/visits.md](docs/visits.md)에 있어요(영어).
+
 ## 내 캐릭터 넣기
 
 <p align="center"><img src="docs/media/characters.gif" alt="기본 캐릭터 일곱: 핍·만두·도토리·새싹 화분·구름·촛불·이끼돌" width="720"></p>

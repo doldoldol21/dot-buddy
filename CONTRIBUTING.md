@@ -73,6 +73,7 @@ Everything is plain Swift and AppKit compiled with `swiftc`. There is no Xcode p
 | `Sources/Chatter.swift` | Following a working session's transcript, and everything the pet says |
 | `Sources/Bubble.swift` | Drawing speech bubbles with the pixel fonts; saved settings |
 | `Sources/Theme.swift`, `Sources/Tokens.swift` | Bubble colors by meaning, and the shared design tokens they come from. `Tokens.swift` is a copy of a tagged file in [dot-buddy/characters](https://github.com/dot-buddy/characters/tree/main/design/tokens): change colors there, not here |
+| `Sources/Visit.swift` | Visiting another app's character and saying hello ([docs/visits.md](docs/visits.md)) |
 | `Sources/Draw.swift` | Pixel drawing: poses, props, character effects |
 | `Sources/Charas.swift` | Built-in characters, the character pack loader, Codex pet import and export |
 | `Sources/Lang.swift` | Language selection and the `T()` helpers |
@@ -89,6 +90,7 @@ Everything is plain Swift and AppKit compiled with `swiftc`. There is no Xcode p
 | `install.sh` | The one-line installer (latest signed release, no Gatekeeper prompt) |
 | `selftest.py` | The self-test |
 | `tests/smoke.py` | Launches the app in CI and checks a session finishing end to end |
+| `tests/visit-host.swift` | A small window that answers a visit, for the smoke test and for trying it by hand |
 
 Adding an agent usually needs no Swift at all: its hooks call `--report` and `--signal` (see [docs/agents.md](docs/agents.md)). A built-in source is a class conforming to `SessionSource` in `Sessions.swift`, added to `makeSources()`. A new terminal for click-to-jump is one entry in `TAB_PICKERS` in `Terminal.swift`.
 

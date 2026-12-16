@@ -79,6 +79,7 @@ final class Pet: NSObject, NSMenuDelegate {
   let layer = Layer.desktop                                                       // Always on the desktop level (the menu's 'show position' option was removed; bring-to-front on notification is separate)
   let frontOnAlert = false                                                       // Does not come to the front on notification (menu option removed)
   var scene = Scene()
+  var visit = Visit()                                                           // Saying hello to another app's character (Visit.swift)
   var scale = CGFloat(UD.integer(forKey: "scale") == 0 ? 3 : UD.integer(forKey: "scale"))
   var acked: Set<String> = []
   var window: PetWindow!
@@ -239,6 +240,7 @@ final class Pet: NSObject, NSMenuDelegate {
       if case .hang = self.act { onWindow = true }
       if onWindow { self.lastRide = 0; self.tick() }
     }
+    listenForVisits()
     poll(); refreshFloors(force: true); applyLevel()
     startUpdateChecks(); startUpdateReminders()
     window.orderFrontRegardless()
@@ -497,6 +499,11 @@ final class Pet: NSObject, NSMenuDelegate {
       DispatchQueue.main.async { [weak self] in self?.showMenu() }; return
     case "dive" where prof:                                                          // For testing: dive in and drop onto the window "w<number>" from above
       if floor != nil, let f = floors.first(where: { $0.owner == text && !$0.id.hasSuffix(":x") }) { dive(to: f) }
+    case "visit" where prof:                                                         // For testing: stand on the window "w<number>" and knock at once, whatever the day's count
+      refreshFloors(force: true)
+      if let f = floors.first(where: { $0.owner == text && !$0.id.hasSuffix(":x") }) {
+        pos = CGPoint(x: f.mid, y: f.y); vel = .init(dx: 0, dy: 0); floorID = f.id; act = .stand; actUntil = t + 4; chatUntil = t; chatQueue = []; visit.forced = true; lastTick = t
+      }
     case "check-update" where prof: checkForUpdates(manual: true)                   // For testing (DOTBUDDY_PROF): check now, as the menu item does
     case "goto" where prof:                                                          // For testing (DOTBUDDY_PROF): drop it from above "x,y"
       let v = text.split(separator: ",").compactMap { Double($0) }; if v.count == 2 { pos = CGPoint(x: v[0], y: v[1]); floorID = nil; vel = .init(dx: 0, dy: 0); act = .fall }
@@ -545,7 +552,7 @@ final class Pet: NSObject, NSMenuDelegate {
     }
     let old = floor
     scene = sc; sceneGen &+= 1
-    floors = scene.floors
+    floors = scene.floors; keepVisitFloor()
     let gone = { (owner: String) -> Bool in owner.first == "w" && Int(owner.dropFirst()).map { !sc.order.contains($0) } == true && !sc.floors.contains { $0.owner == owner } }
     if old == nil, let aim = airTarget(), gone(aim) {                               // In the air on the way to a window that just closed (dropping in onto it, or jumping to it):
       targetFloor = nil; afterJump = nil; afterFloor = nil; dropOwner = nil; passThru = false   // dropping in passes behind other windows and keeps the level of that window, so it fell behind the one below
@@ -654,6 +661,7 @@ final class Pet: NSObject, NSMenuDelegate {
   func decide() {
     guard let here = floor else { act = .fall; return }
     let t = now, r = Double.random(in: 0...1)
+    if visitNext(t) { return }
     if let g = nextGoal { nextGoal = nil; if let f = floors.first(where: { $0.id == g }), goVia(f, dive: nextGoalDive) { return } }   // Next step on the stepping stones
     if calling, mood == .ask, callStep(t) { return }                              // on the way to the cursor to call about a question
     let widgets = nearMe(floors.filter(\.widget))                             // Visible widget or window top edge, starting with the screen the user is looking at
@@ -908,7 +916,7 @@ final class Pet: NSObject, NSMenuDelegate {
     lastScrCheck = t
     let m = NSEvent.mouseLocation, ms = screenFrames.firstIndex { $0.contains(m) } ?? -1
     if ms != mouseScr { mouseScr = ms; mouseScrSince = t }
-    guard !calling, !screenLocked, t >= graceUntil, ms >= 0, screenIdx(pos) != ms, t - mouseScrSince > 12, t > nextMigrate, floor != nil, !uninterruptible, mood != .sleep || act.isAwake else { return }
+    guard !calling, !visit.active, !screenLocked, t >= graceUntil, ms >= 0, screenIdx(pos) != ms, t - mouseScrSince > 12, t > nextMigrate, floor != nil, !uninterruptible, mood != .sleep || act.isAwake else { return }
     nextMigrate = t + 30
     let cands = floors.filter { screenIdx(CGPoint(x: $0.mid, y: $0.y + 1)) == ms && !$0.id.hasSuffix(":x") }
     if let g = cands.min(by: { hypot($0.mid - m.x, ($0.y - m.y) * 0.6) < hypot($1.mid - m.x, ($1.y - m.y) * 0.6) }) { dive(to: g); migrating = true }
@@ -1110,7 +1118,8 @@ final class Pet: NSObject, NSMenuDelegate {
     }
     stepCall(t)
     followScreen(t)
-    stepFrontJump(t)
+    if !visit.active { stepFrontJump(t) }
+    stepVisit(t)
     profile("away") { stepAway(t) }
     let swA = DispatchTime.now().uptimeNanoseconds
     switch act {
@@ -1330,7 +1339,7 @@ final class Pet: NSObject, NSMenuDelegate {
         pos.y = f.y; floorID = f.id; vel = .init(dx: 0, dy: 0); landUntil = t + 0.14; dustT0 = t; decide()
       } else { pos.y = ny; if pos.y <= slideStop { act = .fall } }
     case .peek, .sitEdge, .hum, .cheer:
-      if floor == nil { act = .fall } else if t > actUntil { if case .peek(let d) = act { act = .walk(-d); actUntil = t + .random(in: 1.5...3) } else { decide() } }
+      if floor == nil { act = .fall } else if t > actUntil { if !visit.active, case .peek(let d) = act { act = .walk(-d); actUntil = t + .random(in: 1.5...3) } else { decide() } }
     case .work, .stand:
       if floor == nil { act = .fall } else if t > actUntil { standLook = 0; decide() }
     case .yawn:
@@ -1594,6 +1603,7 @@ final class Pet: NSObject, NSMenuDelegate {
         if t - petStart > 2.5, chatty > 0, showing == nil, t - lastChat > 20 { say(line(.petted, ctx), t) }
       }
     } else { strokes.removeAll(); strokeDir = 0; strokeX = m.x }
+    if visit.active { return }                                                      // Busy saying hello
     switch act { case .stand, .hum, .cheer, .walk: break; default: return }
     if let f = floor, t > nextFollow, t > pettedUntil + 3, mood != .sleep, t - mouseStill < 0.4, m.y > pos.y - 30, m.y < pos.y + 160,
        abs(m.x - pos.x) > 90, abs(m.x - pos.x) < 420, m.x > f.x0, m.x < f.x1 {                // If the cursor moves on the same floor, follow it
@@ -1733,7 +1743,7 @@ final class Pet: NSObject, NSMenuDelegate {
       case .heart?: p.hearts = k; p.blush = true; p.lift = Int(t / 0.3) % 2
       case .squish?: p.squash = k < 0.35 ? 3 : k < 0.5 ? -2 : k < 0.65 ? 1 : 0; p.eyes = k < 0.35 ? .closed : .happy
       case .dizzy?: p.eyes = .dizzy; p.shake = Int(t / 0.09) % 2 == 0 ? -1 : 1; p.sparkle = (k * 3).truncatingRemainder(dividingBy: 1)
-      case .wave?: p.wave = Int(t / 0.18) % 2
+      case .wave?: p.wave = Int(t / 0.18) % 2; if visit.active { p.look = visit.side }
       case .shy?: p.eyes = .closed; p.blush = true; p.shake = Int(t / 0.25) % 2; p.look = -1; p.cover = k < 0.75
       case .pout?: p.eyes = .closed; p.blush = true; p.angry = true; p.squash = 1; p.look = NSEvent.mouseLocation.x > pos.x ? -1 : 1; p.shake = k < 0.15 ? p.look : 0   // Puffs cheeks and turns away
       case .party?:                                                                // Two cheer hops + confetti

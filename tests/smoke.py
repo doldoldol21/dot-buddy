@@ -6,7 +6,7 @@
 selftest.py checks verdicts without launching the app; this one starts the app in a GUI session with its own session
 folders (no real Claude Code sessions), reports a fake session through the CLI and reads the app's test log
 (DOTBUDDY_PROF): the pet is placed, a "done" bubble shows with the session's name, the sound plays when it's turned on,
-today's count goes up, a question and a signal get through, a question followed straight by done still counts, and the app is still running at the end. Made for the macOS
+today's count goes up, it visits a test window that answers (tests/visit-host.swift), a question and a signal get through, a question followed straight by done still counts, and the app is still running at the end. Made for the macOS
 runner in CI. On a managed work Mac, leave it to CI.
 """
 import os, re, subprocess, sys, tempfile, time
@@ -28,6 +28,7 @@ args = ["-onboarded", "YES", "-sound", "YES", "-lang", "en", "-autoUpdate", "NO"
 app = subprocess.Popen([BIN, *args], env=env, stdout=subprocess.DEVNULL, stderr=open(log_path, "w"))
 sleeper = subprocess.Popen(["sleep", "300"])                                    # the fake session's process
 failed = []
+host = None
 
 
 def log():
@@ -56,6 +57,19 @@ def report(state):
 try:
     if wait_for("pet is placed", "  pos t=", 40):
         time.sleep(3)                                                           # let it read the empty session folder once
+        host_bin, host_log = os.path.join(work, "visit-host"), os.path.join(work, "host.log")
+        subprocess.run(["swiftc", os.path.join(os.path.dirname(os.path.abspath(__file__)), "visit-host.swift"), "-o", host_bin], check=True, timeout=180)
+        host = subprocess.Popen([host_bin, "60", "pip"], stdout=open(host_log, "w"))
+        for _ in range(40):
+            m = re.search(r"^window (\d+)", open(host_log).read(), re.M)
+            if m:
+                break
+            time.sleep(0.5)
+        time.sleep(2)
+        subprocess.run([BIN, "--signal", "visit", f"w{m[1] if m else 0}"], env=env, timeout=10)   # test-only signal: stand on that window and knock
+        wait_for("visits a window that answers", "  VISIT hello", 15) and wait_for("leaves after saying hello", "  VISIT bye", 15)
+        host.kill()
+        time.sleep(3)
         report("busy")
         time.sleep(4)
         report("idle")
@@ -101,6 +115,8 @@ finally:
         pass
     app.terminate()
     sleeper.kill()
+    if host:
+        host.kill()
     try:
         app.wait(10)
     except subprocess.TimeoutExpired:
