@@ -13,7 +13,7 @@ Both directions are distributed notifications whose `object` is a JSON string. N
 | `io.github.doldoldol21.dot-buddy.visit` | the pet | `step`, `window`, `chara`, `width` |
 | `io.github.doldoldol21.dot-buddy.welcome` | your app | `window`, `x`, `y`, `friendX`, `chara` |
 
-1. `step: "knock"`: the pet stands on window number `window` (`NSWindow.windowNumber`). If it is yours and your character is free, answer with `welcome` within 1.5 seconds. If it isn't a good moment, don't answer.
+1. `step: "knock"`: the pet stands on window number `window` (`NSWindow.windowNumber`). If it is yours and your character is free, answer with `welcome` within 1.5 seconds. If it isn't a good moment, don't answer. It asks again after a minute at the earliest.
 2. `step: "hello"`: it has landed. Let your character react. The pet stays about 3 seconds.
 3. `step: "bye"`: it is leaving. Go back to normal. Also go back by yourself after 6 seconds, in case the pet was quit.
 

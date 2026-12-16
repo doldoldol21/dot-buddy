@@ -9,7 +9,7 @@ struct Visit {
   enum Step { case none, knocked, look, down, here, greeted }
   var step = Step.none, window = 0, until = 0.0
   var off = CGVector.zero, friendX: CGFloat = 0, backX: CGFloat = 0                // Spot from the window's bottom-left corner; friend's x and the way back from its left edge
-  var same = false, next = 0.0, forced = false
+  var same = false, next = 0.0, again = 0.0, forced = false
   var floorID: String { "w\(window):visit:x" }                                     // ":x" keeps it out of every list of places to go; the first part is the owner, like other floors
   var side: Int { friendX < off.dx ? -1 : 1 }
   var active: Bool { step != .none && step != .knocked }
@@ -54,9 +54,12 @@ extension Pet {
     switch visit.step {
     case .none:
       guard visit.forced || t >= visit.next else { return }
-      visit.next = t + 20
-      guard freeToVisit, let f = floor, let num = Int(f.owner.dropFirst()), visit.forced || !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
-            visit.forced || visitDue(now: Date().timeIntervalSince1970, last: UD.double(forKey: "visitAt"), today: visitsToday) && Double.random(in: 0...1) < 0.3 else { return }
+      visit.next = t + 1
+      guard freeToVisit, let f = floor, let num = Int(f.owner.dropFirst()) else { return }
+      // Once per stay: it is on a window for some ten seconds at a time, so a rare random check missed nearly every chance. The daily limit keeps visits rare
+      guard visit.forced || (num != visit.window || t >= visit.again) && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+              && visitDue(now: Date().timeIntervalSince1970, last: UD.double(forKey: "visitAt"), today: visitsToday) else { return }
+      visit.again = t + 60
       visit.window = num; visit.step = .knocked; visit.until = t + 1.5; tell("knock")
     case .knocked: if t > visit.until { visit.step = .none }                         // Nobody answered
     case .look: if floor?.owner != "w\(visit.window)" { endVisit() }
@@ -100,7 +103,7 @@ extension Pet {
       guard mood != .ask else { endVisit(); leaveVisit(); return true }
       visit.step = .greeted
       act = .react(.wave, t, 2.4)
-      if chatty > 0, showing == nil { say(visit.same ? T("어, 나다!", "Hey, that's me!") : T("안녕!", "Hi there!"), t); dotsUntil = t; typeNext = min(typeNext, t + 0.1) }   // No "..." first: the wave is short
+      if chatty > 0, showing == nil { lastChat = t; showChat(visit.same ? T("어, 나다!", "Hey, that's me!") : T("안녕!", "Hi there!"), t); dotsUntil = t; typeNext = min(typeNext, t + 0.1) }   // No "..." first: the wave is short
       return true
     case .greeted: endVisit(); leaveVisit(); return true
     }

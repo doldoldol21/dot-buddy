@@ -460,7 +460,7 @@ final class Pet: NSObject, NSMenuDelegate {
   func onBanner() {
     let t = now
     if away || screenLocked { missedBanners += 1; return }
-    guard floor != nil, !uninterruptible else { return }
+    guard floor != nil, !uninterruptible, !visit.active else { return }
     standLook = 1; act = .react(Bool.random() ? .star : nil, t, 1.0); startleUntil = t + 0.5
     if chatty > 0, showing == nil, t - lastChat > 3 { say(any(T(["띵동~ 알림!", "뭔가 왔어요!", "알림 왔다!", "저기 봐요, 알림!", "누가 찾나 봐요"], ["Ding dong! A ping!", "Something came in!", "Ooh, a notification!", "Look, a notification!", "Someone's looking for you"])), t) }
   }
@@ -2151,7 +2151,7 @@ final class Pet: NSObject, NSMenuDelegate {
   func say(_ text: String, _ t: Double) {
     guard !snoozed else { return }                                                // hidden: a bubble with no pet under it
     lastChat = t
-    if showing != nil || chatUntil > t && t < chatGate {          // The previous line hasn't been fully read yet or a completion bubble is up: queue it (so it isn't covered the moment it appears)
+    if showing != nil || visit.active || chatUntil > t && t < chatGate {          // The previous line hasn't been fully read yet or a completion bubble is up: queue it (so it isn't covered the moment it appears). During a visit everything but the greeting waits
       if !chatQueue.contains(where: { $0.0 == text }) { chatQueue.append((text, t)); if chatQueue.count > 3 { chatQueue.removeFirst() } }
       return
     }
@@ -2214,7 +2214,7 @@ final class Pet: NSObject, NSMenuDelegate {
       if t - lastChat > 15 && nextIdleChat > 0 && !inTransit { say(line(mood == .sleep ? .sleepy : .idle, ctx), t) }
     }
     chatQueue.removeAll { t - $0.1 > 12 }                                          // Drop lines that waited too long (generous wait time behind typing and completion bubbles)
-    if !chatQueue.isEmpty, showing == nil, chatUntil == 0 || t > chatUntil || t >= chatGate {   // If the previous line has filled its minimum time, the next line
+    if !chatQueue.isEmpty, showing == nil, !visit.active, chatUntil == 0 || t > chatUntil || t >= chatGate {   // If the previous line has filled its minimum time, the next line
       showChat(chatQueue.removeFirst().0, t)
     }
     if chatUntil > 0 && (t > chatUntil || showing != nil) { if prof { FileHandle.standardError.write("  bubble chat-hide t=\(String(format: "%.2f", t))\n".data(using: .utf8)!) }; chatUntil = 0; chatWin.orderOut(nil) }
