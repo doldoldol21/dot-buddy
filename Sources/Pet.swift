@@ -617,9 +617,9 @@ final class Pet: NSObject, NSMenuDelegate {
     // A back window was clicked, came forward and covered it: choose a jump mostly by the nearest of up (top edge of the covering window), sideways (visible side of the same floor) and down (visible lower floor)
     var opts: [(Double, () -> Bool)] = []
     if let cover = coveringWindow(on: n ?? floor), cover.contains(body), cover.maxY > pos.y,
-       let top = floors.filter({ $0.rect == cover && $0.x1 - $0.x0 >= halfW * 2 + 8 }).min(by: { abs($0.mid - pos.x) < abs($1.mid - pos.x) }),
+       let top = floors.filter({ $0.rect == cover && $0.x1 - $0.x0 >= halfW * 2 + 8 }).min(by: { sideways(to: $0, from: pos.x) < sideways(to: $1, from: pos.x) }),
        top.y > pos.y, top.y - pos.y <= 650 {
-      let near = top.y - pos.y <= 260
+      let near = top.y - pos.y <= 260 && sideways(to: top, from: pos.x) <= Pet.HOP_X
       opts.append((near ? 0.5 : 0.3, { [unowned self] in
         if self.chatty >= 2, self.showing == nil, self.now - self.lastChat > 4, Bool.random() { self.say(any(T(["영차, 위로!", "이 창 위가 좋겠다", "가렸잖아~"], ["Heave-ho, up we go!", "On top of this one!", "Hey, you covered me~"])), self.now) }
         if near { self.hop(to: top); return true }; return self.leap(to: top) }))   // At the moment of the jump it rises to the level above that window and becomes visible
@@ -778,7 +778,7 @@ final class Pet: NSObject, NSMenuDelegate {
     // 2) Short jump: directly if within reach, otherwise walk along the current floor to get close first
     guard f.y - here.y <= Pet.HOP_UP, here.y - f.y <= Pet.HOP_Y else { return false }   // Jump only a little upward (if high, dive in and come out above)
     if f.y > here.y + 20, f.rect != .zero, abs(pos.x - f.rect.midX) < f.rect.width / 2 + halfW + 2 {   // Overlapping below or beside a window: jumping straight would pass behind the window
-      let outs = [f.rect.minX - halfW - 3, f.rect.maxX + halfW + 3].filter { $0 > here.x0 + halfW && $0 < here.x1 - halfW }
+      let outs = [f.rect.minX - halfW - 3, f.rect.maxX + halfW + 3].filter { $0 > here.x0 + halfW && $0 < here.x1 - halfW && sideways(to: f, from: $0) <= Pet.HOP_X }   // The visible part can be at the other end of the window
       guard let lx = outs.min(by: { abs($0 - pos.x) < abs($1 - pos.x) }) else { return false }
       walkHop = true; act = .walkTo(lx, f.id); return true
     }
@@ -952,6 +952,8 @@ final class Pet: NSObject, NSMenuDelegate {
     if chatty >= 2, showing == nil, now - lastChat > 8, Double.random(in: 0...1) < 0.35 { say(any(T(["영차!", "점프!", "날아간다~", "으랏차!", "멀리뛰기!"], ["Hup!", "Jump!", "Wheee, I'm flying~", "Heave-ho!", "Long jump!"])), now) }
     return true
   }
+  /// How far sideways a hop from x onto that floor goes
+  func sideways(to f: Floor, from x: CGFloat) -> CGFloat { abs(min(max(x, f.x0 + halfW + 6), f.x1 - halfW - 6) - x) }
   func hop(to f: Floor) {
     let x = min(max(pos.x, f.x0 + halfW + 6), f.x1 - halfW - 6)
     let d = hypot(x - pos.x, f.y - pos.y)
@@ -962,6 +964,15 @@ final class Pet: NSObject, NSMenuDelegate {
     schedule(1.0 / 60)                                                           // Even if started outside a tick, from the first frame
   }
   var targetFloor: String?
+  /// The floor it lands on when it jumped to `id`. Parts of one top edge are numbered from the left, so when another window covers one in mid-jump, the same id can mean a part far away:
+  /// take the part that is under it now, or none (it falls)
+  func landing(_ id: String?) -> String? {
+    guard let id else { return nil }
+    let under = { (f: Floor) -> Bool in self.pos.x >= f.x0 - self.halfW && self.pos.x <= f.x1 + self.halfW }
+    if let f = floors.first(where: { $0.id == id }), under(f) { return id }
+    let owner = id.prefix { $0 != ":" }
+    return floors.first { $0.owner == owner && abs($0.y - pos.y) < 3 && under($0) }?.id
+  }
   var fallCheck = CGPoint.zero, fallCheckT = 0.0
   var walkHop = false, jumpUp = false, jumpPeak: CGFloat = 28, afterJump: Act?, afterFloor: String?
   /// Edge crossing: hop a short way instead of teleporting, then on to the next action
@@ -1214,9 +1225,9 @@ final class Pet: NSObject, NSMenuDelegate {
       if pounceBoost > 0, k > 0.35, k < 0.65, !caught { let m = NSEvent.mouseLocation; if abs(m.x - pos.x) < halfW + 6 && abs(m.y - headY) < 26 { caught = true } }
       if k >= 1 {
         jumpUp = false; jumpPeak = 28
-        if var nx = afterJump { afterJump = nil; floorID = afterFloor; afterFloor = nil; targetFloor = nil; if case let .react(r, _, d) = nx { nx = .react(r, t, d); landUntil = t + 0.14 }; act = nx; break }
+        if var nx = afterJump { afterJump = nil; floorID = landing(afterFloor); afterFloor = nil; targetFloor = nil; if case let .react(r, _, d) = nx { nx = .react(r, t, d); landUntil = t + 0.14 }; act = nx; break }
         if let id = targetFloor, id.hasPrefix("climb:") { targetFloor = nil; act = .climb(String(id.dropFirst(6)), pos.x < (floors.first { $0.id == String(id.dropFirst(6)) }?.mid ?? pos.x) ? 1 : -1); break }
-        floorID = targetFloor; targetFloor = nil; landUntil = t + 0.14; dustT0 = t
+        floorID = landing(targetFloor); targetFloor = nil; landUntil = t + 0.14; dustT0 = t
         let pounced = pounceBoost > 0, got = caught; pounceBoost = 0; caught = false
         if floor == nil { act = .fall; fallInFront() }                               // The spot it jumped to is gone (its window closed mid-jump, before a rescan noticed): fall where it can be seen
         else if pounced {                                                          // Sometimes it really catches it
@@ -1275,7 +1286,7 @@ final class Pet: NSObject, NSMenuDelegate {
       let d = x - pos.x
       if abs(d) < 3 {
         let atSide = x < f.x0 || x > f.x1
-        if walkHop || !atSide || f.y <= pos.y + 20 { walkHop = false; hop(to: f) }                                   // When close, jump up briefly
+        if walkHop || !atSide || f.y <= pos.y + 20 { walkHop = false; if sideways(to: f, from: pos.x) <= Pet.HOP_X + halfW { hop(to: f) } else { decide() } }   // When close, jump up briefly (what is visible may have changed while it walked)
         else if pos.y < f.bottom - 4 {                                                    // If the bottom edge is slightly high, jump and hang on
           targetFloor = "climb:" + id; floorID = nil
           act = .jump(pos, CGPoint(x: x, y: f.bottom), t, 0.4 + Double(f.bottom - pos.y) / 1400)
@@ -1286,9 +1297,16 @@ final class Pet: NSObject, NSMenuDelegate {
       if climbFrom == nil { climbFrom = pos.y; climbRestAt = f.y - pos.y > 240 ? pos.y + min(f.y - pos.y, 1000) * .random(in: 0.4...0.6) : .infinity }
       if pos.y >= climbRestAt { climbRestAt = f.y - pos.y > 450 ? pos.y + .random(in: 400...600) : .infinity; climbRestUntil = t + .random(in: 1.0...1.6); if chatty >= 2, Bool.random(), showing == nil, t - lastChat > 4 { say(any(T(["헥헥…", "조금만 쉬고…", "영차…!"], ["Huff, puff...", "Quick breather...", "Nnngh... hup!"])), t) } }
       if t >= climbRestUntil { pos.y += 110 * CGFloat(dt) }                            // On a high wall, hang halfway to catch its breath
-      if pos.y >= f.y { pos.y = f.y; edgeHop(to: CGPoint(x: side > 0 ? f.x0 + halfW + 2 : f.x1 - halfW - 2, y: f.y), then: .react(.hop, t, 0.5), floor: f.id, peak: 8) }   // Heave over the top edge   // Hop once it is on top
+      if pos.y >= f.y {
+        pos.y = f.y                                                                  // Heave over the top edge, then hop once it is on top
+        // The corner may have been covered during the climb: what is left of the top edge can start at the far end, and it flew there across the whole window in 0.26s (2026-12-17). No corner: let go
+        let up = floors.filter { $0.owner == f.owner && abs($0.y - f.y) < 3 }.map { (g: $0, x: side > 0 ? $0.x0 + halfW + 2 : $0.x1 - halfW - 2) }.first { abs($0.x - pos.x) <= halfW * 3 }
+        guard let up else { vel = .init(dx: 0, dy: 0); act = .fall; break }
+        edgeHop(to: CGPoint(x: up.x, y: f.y), then: .react(.hop, t, 0.5), floor: up.g.id, peak: 8)
+      }
     case let .hang(owner, dir):                                                 // Dangle, then climb back up or let go
-      guard let f = floors.first(where: { $0.owner == owner && abs($0.y - hangY) < 3 }) else { vel = .init(dx: 0, dy: 0); act = .fall; break }
+      guard let f = floors.filter({ $0.owner == owner && abs($0.y - hangY) < 3 }).min(by: { abs((dir > 0 ? $0.x1 : $0.x0) - pos.x) < abs((dir > 0 ? $1.x1 : $1.x0) - pos.x) }),   // (the top edge can be in parts: the one it hangs from)
+            abs((dir > 0 ? f.x1 : f.x0) - pos.x) <= halfW * 2 else { vel = .init(dx: 0, dy: 0); act = .fall; break }
       if t > actUntil {
         if Bool.random() { edgeHop(to: CGPoint(x: dir > 0 ? f.x1 - halfW : f.x0 + halfW, y: f.y), then: .react(.hop, t, 0.5), floor: f.id, dur: 0.32, peak: 14) }
         else { vel = CGVector(dx: -dir * 60, dy: 0); act = .fall }
