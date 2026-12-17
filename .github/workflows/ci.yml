@@ -89,7 +89,10 @@ jobs:
         env:
           SIGNING_P12: ${{ secrets.SIGNING_P12 }}
           SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
-        run: ./scripts/import-signing.sh "$RUNNER_TEMP/signing.keychain-db"
+        run: |
+          ./scripts/import-signing.sh "$RUNNER_TEMP/signing.keychain-db"
+          # codesign on this runner only finds certificates in keychains on the search list
+          security list-keychains -d user -s "$RUNNER_TEMP/signing.keychain-db" login.keychain-db
 
       - name: Build universal app
         run: APP="$RUNNER_TEMP/Dot Buddy.app" FORCE=1 BUILD_KIND=release SIGN_KEYCHAIN="$RUNNER_TEMP/signing.keychain-db" ./build.sh --universal
