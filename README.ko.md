@@ -6,7 +6,7 @@
 
 <p align="center"><a href="README.md">English</a> | 한국어</p>
 
-<p align="center"><b>앱</b> · <a href="https://github.com/dot-buddy/characters/blob/main/README.ko.md">캐릭터</a> · <a href="https://dot-buddy.github.io/characters/ko/">갤러리</a></p>
+<p align="center"><b>앱</b> · <a href="https://github.com/dot-buddy/characters/blob/main/README.ko.md">캐릭터</a> · <a href="https://dot-buddy.github.io/characters/ko/">갤러리</a> · <a href="https://dot-buddy.github.io/pipden/ko/">터미널 pipden</a></p>
 
 <!-- 맨 위 GIF 는 실제 화면 녹화, 나머지는 앱이 직접 그려요(README.md 맨 위 주석 참고) -->
 <p align="center">
@@ -184,7 +184,7 @@ DOTBUDDY=dotbuddy   # 또는 앱 안의 전체 경로
 
 Codex CLI, Gemini CLI, Cursor, opencode, Aider 설정은 [docs/agents.md](docs/agents.md)에 복사해서 쓸 수 있게 정리해 뒀어요(영어).
 
-직접 만든 맥 앱에 작은 캐릭터가 있다면 버디가 놀러 가서 인사할 수 있어요. 방법은 [docs/visits.md](docs/visits.md)에 있어요(영어).
+직접 만든 맥 앱에 작은 캐릭터가 있다면 버디가 놀러 가서 인사할 수 있어요. 방법은 [docs/visits.md](docs/visits.md)에 있어요(영어). 저희가 만든 터미널 [pipden](https://dot-buddy.github.io/pipden/ko/)에는 이미 놀러 가요.
 
 ## 내 캐릭터 넣기
 

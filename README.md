@@ -6,7 +6,7 @@
 
 <p align="center">English | <a href="README.ko.md">한국어</a></p>
 
-<p align="center"><b>App</b> · <a href="https://github.com/dot-buddy/characters">Characters</a> · <a href="https://dot-buddy.github.io/characters/">Gallery</a></p>
+<p align="center"><b>App</b> · <a href="https://github.com/dot-buddy/characters">Characters</a> · <a href="https://dot-buddy.github.io/characters/">Gallery</a> · <a href="https://dot-buddy.github.io/pipden/">pipden, our terminal</a></p>
 
 <!--
 docs/media/demo.gif is a real screen recording (one English take, used by both READMEs; macOS screencapture, then ffmpeg to GIF).
@@ -189,7 +189,7 @@ DOTBUDDY=dotbuddy   # or the full path inside the app
 
 [docs/agents.md](docs/agents.md) has copy-paste setups for Codex CLI, Gemini CLI, Cursor, opencode and Aider.
 
-If your own Mac app has a little character in it, the pet can drop in and say hello: [docs/visits.md](docs/visits.md).
+If your own Mac app has a little character in it, the pet can drop in and say hello: [docs/visits.md](docs/visits.md). [pipden](https://dot-buddy.github.io/pipden/), our terminal, already invites it.
 
 ## Custom characters
 
