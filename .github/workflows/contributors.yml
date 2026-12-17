@@ -1,20 +1,18 @@
 name: Contributors
 
-# Keeps the contributors list in README.md and README.ko.md current (scripts/contributors.py): people with a commit here,
-# and people who drew a character in dot-buddy/characters. When someone else's pull request is merged it also thanks them
-# in a comment. pull_request_target so it can comment on pull requests from forks; it checks out main, never the pull
-# request's code. main requires CI to pass, so the new list goes to a branch first, CI runs there, and the same commit then
-# moves to main. No key: the workflow's own token is enough.
+# Looks after the contributors list in README.md and README.ko.md (scripts/contributors.py): people with a commit here, and
+# people who drew a character in dot-buddy/characters. When someone else's pull request lands on main it also thanks them in
+# a comment. main only takes commits that passed CI or come from an admin, so a changed list goes to the branch
+# "contributors-list" and an issue asks an admin to merge it. No key, and no pull_request_target.
 on:
-  pull_request_target:
-    types: [closed]
+  push:
+    branches: [main]
   schedule:
     - cron: "23 5 * * *"     # picks up new characters once a day
   workflow_dispatch:
 
 permissions:
   contents: write
-  actions: write            # start CI on the branch
   pull-requests: write
   issues: write
 
@@ -22,20 +20,26 @@ concurrency: contributors
 
 jobs:
   update:
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.merged
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           ref: main
+      - name: The pull request this push merged, if it is someone else's
+        id: pr
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merged_at != null and .merge_commit_sha == env.GITHUB_SHA and .user.type != "Bot" and .user.login != "doldoldol21")][0] // empty | "number=\(.number)\nauthor=\(.user.login)"' >> "$GITHUB_OUTPUT"
       - name: Update the lists
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          AUTHOR: ${{ github.event.pull_request.user.type != 'Bot' && github.event.pull_request.user.login != 'doldoldol21' && github.event.pull_request.user.login || '' }}
-        run: python3 -I scripts/contributors.py ${{ github.event_name == 'pull_request_target' && '--thank' || '' }}
-      - name: Commit
+          PR: ${{ steps.pr.outputs.number }}
+          AUTHOR: ${{ steps.pr.outputs.author }}
+        run: python3 -I scripts/contributors.py ${AUTHOR:+--thank}
+      - name: Hand a changed list to an admin
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -43,15 +47,7 @@ jobs:
           if git diff --cached --quiet; then echo "nothing changed"; exit 0; fi
           git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update the contributors list"
           git push -f origin HEAD:refs/heads/contributors-list
-          sha="$(git rev-parse HEAD)"
-          gh workflow run ci.yml --ref contributors-list
-          id=""
-          for _ in $(seq 12); do
-            sleep 5
-            id="$(gh run list -w ci.yml -b contributors-list -c "$sha" -L 1 --json databaseId --jq '.[0].databaseId')"
-            [ -n "$id" ] && break
-          done
-          [ -n "$id" ] || { echo "CI did not start"; exit 1; }
-          gh run watch "$id" --exit-status --interval 30 > /dev/null
-          git push origin HEAD:main            # fails when main moved meanwhile; the next run tries again
-          git push origin --delete contributors-list
+          title="The contributors list changed"
+          if [ "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq length)" = 0 ]; then
+            gh issue create --title "$title" --body "The new list is on the branch [contributors-list](https://github.com/$GITHUB_REPOSITORY/compare/main...contributors-list?expand=1). Open a pull request from it and merge it, then close this."
+          fi
