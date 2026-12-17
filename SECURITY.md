@@ -35,7 +35,7 @@ Neither path runs commands. Local processes running as you are already trusted a
 
 ## Release builds
 
-Release zips are built by GitHub Actions from a tagged commit, ad-hoc signed, and not notarized. If you'd rather not trust a downloaded binary, build from source with `./build.sh`; the build downloads only the two fonts and verifies their checksums.
+Release zips are built by GitHub Actions from a tagged commit, signed with our own fixed certificate (not an Apple one), and not notarized. If you'd rather not trust a downloaded binary, build from source with `./build.sh`; the build downloads only the two fonts and verifies their checksums.
 
 ## Updates
 

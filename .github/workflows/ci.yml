@@ -85,14 +85,23 @@ jobs:
             exit 1
           fi
 
+      - name: Signing certificate
+        env:
+          SIGNING_P12: ${{ secrets.SIGNING_P12 }}
+          SIGNING_P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: ./scripts/import-signing.sh "$RUNNER_TEMP/signing.keychain-db"
+
       - name: Build universal app
-        run: APP="$RUNNER_TEMP/Dot Buddy.app" FORCE=1 BUILD_KIND=release ./build.sh --universal
+        run: APP="$RUNNER_TEMP/Dot Buddy.app" FORCE=1 BUILD_KIND=release SIGN_KEYCHAIN="$RUNNER_TEMP/signing.keychain-db" ./build.sh --universal
 
       - name: Verify the bundle
         run: |
           app="$RUNNER_TEMP/Dot Buddy.app"
           lipo -archs "$app/Contents/MacOS/DotBuddy"
           codesign --verify --strict "$app"
+          # Every release must carry the same signature: macOS then keeps what the user allowed for the last one
+          want='identifier "io.github.doldoldol21.dot-buddy" and certificate leaf = H"3ffc8d14e0f1e1310743fd5e390b6083c4ab2f15"'
+          codesign -d -r- "$app" 2>/dev/null | grep -qF "$want" || { echo "::error::signed with another certificate"; exit 1; }
           "$app/Contents/MacOS/DotBuddy" --version
 
       - name: Zip

@@ -121,5 +121,11 @@ UC="$HOME/Library/Application Support/DotBuddy/charas"
 if [ "$APP" = "$DEFAULT_APP" ] && [ -d "$APP/Contents/Resources/charas" ] && [ -d "$UC" ]; then
   for p in "$APP"/Contents/Resources/charas/*/; do p="$(basename "$p")"; [ -d "$UC/$p" ] && diff -rq "$APP/Contents/Resources/charas/$p" "$UC/$p" >/dev/null 2>&1 && rm -rf "${UC:?}/$p" && echo "$(m "removed: default pack $p from the user folder (the app bundles an identical one)" "치움: 사용자 폴더의 기본 꾸러미 $p(앱 안에 같은 것이 있다)")"; done
 fi
-codesign --force --sign - "$APP" >/dev/null 2>&1 || ti_warn "$(m "Ad-hoc signing failed — on first launch, right-click → Open" "임시 서명 실패 — 처음 열 때 우클릭 → 열기")"
+# Releases are signed with a fixed certificate (SIGN_KEYCHAIN, see scripts/import-signing.sh); every other build is signed ad-hoc.
+# A release that cannot be signed must not be published, so that failure stops the build
+if [ -n "${SIGN_KEYCHAIN:-}" ]; then
+  codesign --force --sign "Dot Buddy release signing" --keychain "$SIGN_KEYCHAIN" "$APP"
+else
+  codesign --force --sign - "$APP" >/dev/null 2>&1 || ti_warn "$(m "Ad-hoc signing failed — on first launch, right-click → Open" "임시 서명 실패 — 처음 열 때 우클릭 → 열기")"
+fi
 echo "$(m app 앱): $APP"

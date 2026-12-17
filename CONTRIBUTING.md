@@ -86,7 +86,7 @@ Everything is plain Swift and AppKit compiled with `swiftc`. There is no Xcode p
 | `scripts/release-notes.py`, `tests/test_release_notes.py` | Release notes from the commits since the last tag |
 | `tests/fixtures/community/` | One pack and its index entry, for the self-test of downloading community characters. The packs themselves and their checks live in [dot-buddy/characters](https://github.com/dot-buddy/characters) |
 | `charas/chars.py`, `charas/pix.py` | Generator for the seven built-in high-res character packs |
-| `build.sh` | Build, font download, app bundle, ad-hoc signing. It installs to `~/Applications` unless you pass `APP=…`, so use `APP=/tmp/Dot.app ./build.sh` while you have a release build installed |
+| `build.sh` | Build, font download, app bundle, signing (ad-hoc; releases use a fixed certificate). It installs to `~/Applications` unless you pass `APP=…`, so use `APP=/tmp/Dot.app ./build.sh` while you have a release build installed |
 | `install.sh` | The one-line installer (latest signed release, no Gatekeeper prompt) |
 | `selftest.py` | The self-test |
 | `tests/smoke.py` | Launches the app in CI and checks a session finishing end to end |
@@ -134,6 +134,6 @@ Original characters are welcome. The easiest way to share one is a pack in [dot-
 
 1. Bump `VERSION` (SemVer) and commit.
 2. Tag and push: `git tag -a v$(cat VERSION) -m "Dot Buddy $(cat VERSION)" && git push origin v$(cat VERSION)`.
-3. CI checks that the tag matches `VERSION`, builds a universal app with `BUILD_KIND=release`, signs the zip with the `UPDATE_SIGNING_KEY` secret (`scripts/sign-update.swift`) and publishes the release with `Dot-Buddy-<version>.zip` and its `.sig`. The notes list the commit subjects since the last tag (`scripts/release-notes.py`), so write subjects a user can read. Open issues labeled `bug` show as a warning on the run and in its summary (the release still goes out). Installed release builds pick it up through the in-app updater.
+3. CI checks that the tag matches `VERSION`, builds a universal app with `BUILD_KIND=release`, signs the app with the certificate in the `SIGNING_P12` and `SIGNING_P12_PASSWORD` secrets (`scripts/import-signing.sh`), signs the zip with the `UPDATE_SIGNING_KEY` secret (`scripts/sign-update.swift`) and publishes the release with `Dot-Buddy-<version>.zip` and its `.sig`. The notes list the commit subjects since the last tag (`scripts/release-notes.py`), so write subjects a user can read. Open issues labeled `bug` show as a warning on the run and in its summary (the release still goes out). Installed release builds pick it up through the in-app updater or `brew upgrade`.
 
-Never rotate the signing key casually: apps already out there only trust the public key they were built with.
+Never rotate the update key casually: apps already out there only trust the public key they were built with. Keep the certificate too: with another one, macOS asks every Homebrew user to allow the app again.
