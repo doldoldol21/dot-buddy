@@ -1,11 +1,11 @@
 name: Project page
 
-# Builds https://doldoldol21.github.io/dot-buddy/ from README.md and README.ko.md (scripts/site.py) and publishes it.
-# Runs whenever the READMEs or docs/ change on main, so the page is never edited by hand.
+# The home page is https://dot-buddy.github.io/, built from README.md and README.ko.md (scripts/site.py) by the repo dot-buddy/dot-buddy.github.io.
+# This only keeps the old address, https://doldoldol21.github.io/dot-buddy/, forwarding there.
 on:
   push:
     branches: [main]
-    paths: ["README.md", "README.ko.md", "EVENTS.md", "EVENTS.ko.md", "docs/**", "scripts/site.py", ".github/workflows/pages.yml"]
+    paths: ["docs/media/**", "docs/site/**", "scripts/site.py", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -20,18 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # The brand's colours (design/brand.json in the characters repo)
-      - uses: actions/checkout@v7
-        with:
-          repository: dot-buddy/characters
-          path: .characters
-          sparse-checkout: design/brand.json
-          sparse-checkout-cone-mode: false
       - uses: actions/configure-pages@v6
-      - name: Build the page
-        run: python3 scripts/site.py _site
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - name: Build the forwarding pages
+        run: python3 scripts/site.py --moved _site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: _site

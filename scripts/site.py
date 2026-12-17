@@ -2,19 +2,19 @@
 """Build the project page (GitHub Pages) from README.md and README.ko.md, and the events page from EVENTS.md and EVENTS.ko.md.
 
     python3 scripts/site.py [out_dir]      # default _site
+    python3 scripts/site.py --moved [out_dir]   # the old address (doldoldol21.github.io/dot-buddy/): every page forwards to the new one
 
 The README is rendered by GitHub's own Markdown API, so the page reads exactly like the repo front page.
 Links to other files in the repo go to github.com; images in docs/media/ are copied next to the page.
-CI runs this on every push to main that touches the READMEs or docs/ (.github/workflows/pages.yml), so the page never
-needs editing by hand. A Google Search Console verification file, if one is ever added as docs/site/google*.html,
-is copied to the site root. Standard library only; GITHUB_TOKEN or GH_TOKEN is used when set (otherwise anonymous).
+The repo dot-buddy/dot-buddy.github.io looks for changes every hour and runs this, so the page never needs editing by hand.
+A Google Search Console verification file (docs/site/google*.html) is copied to the site root. Standard library only; GITHUB_TOKEN or GH_TOKEN is used when set (otherwise anonymous).
 """
 import html, json, os, re, shutil, sys, urllib.request
 from datetime import date
 from pathlib import Path
 
 REPO = "doldoldol21/dot-buddy"
-SITE = "https://doldoldol21.github.io/dot-buddy/"
+SITE = "https://dot-buddy.github.io/"                                                # published from the repo dot-buddy/dot-buddy.github.io (its workflow runs this script)
 ROOT = Path(__file__).resolve().parent.parent
 PAGES = [  # (source, output dir relative to the site, lang, title)
     ("README.md", "", "en", "Dot Buddy: a pixel desktop pet for your coding agents (macOS)"),
@@ -145,11 +145,44 @@ footer {{ max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; border-top:
 """
 
 
+# GitHub Pages can't answer with a redirect, so the old address serves pages that forward at once (the #section is kept)
+MOVED = """<!doctype html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<link rel="canonical" href="{url}">
+<script>location.replace("{url}" + location.hash)</script>
+<meta http-equiv="refresh" content="0; url={url}">
+</head>
+<body><p><a href="{url}">{url}</a></p></body>
+</html>
+"""
+
+
+def extras(out):
+    """Files both addresses serve: pictures (other sites link to them) and the Search Console file."""
+    shutil.copytree(ROOT / "docs/media", out / "docs/media")
+    for f in (ROOT / "docs/site").glob("google*.html") if (ROOT / "docs/site").is_dir() else []:
+        shutil.copy(f, out / f.name)
+
+
 def main():
-    out = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "_site").resolve()
+    args = sys.argv[1:]
+    moved = "--moved" in args
+    args = [a for a in args if a != "--moved"]
+    out = Path(args[0] if args else ROOT / "_site").resolve()
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
+    if moved:
+        for _, sub, lang, title in PAGES:
+            (out / sub).mkdir(parents=True, exist_ok=True)
+            (out / sub / "index.html").write_text(MOVED.format(lang=lang, title=html.escape(title), url=SITE + sub))
+        extras(out)
+        print(f"moved: {out}")
+        return
     if not BRAND.exists():
         sys.exit(f"{BRAND} not found: check out dot-buddy/characters into .characters, or set BRAND_JSON")
     colors = json.loads(BRAND.read_text())["colors"]
@@ -173,9 +206,7 @@ def main():
             foot=f"이 페이지는 {src} 에서 자동으로 만들어져요." if ko else f"This page is built from {src} automatically.")
         (out / sub).mkdir(parents=True, exist_ok=True)
         (out / sub / "index.html").write_text(page)
-    shutil.copytree(ROOT / "docs/media", out / "docs/media")
-    for f in (ROOT / "docs/site").glob("google*.html") if (ROOT / "docs/site").is_dir() else []:
-        shutil.copy(f, out / f.name)
+    extras(out)
     today = date.today().isoformat()
     (out / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                                      + "".join(f"  <url><loc>{SITE}{sub}</loc><lastmod>{today}</lastmod></url>\n" for _, sub, _, _ in PAGES)
