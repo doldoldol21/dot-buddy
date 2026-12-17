@@ -236,9 +236,7 @@ final class Pet: NSObject, NSMenuDelegate {
     }
     NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in   // The moment another app's window is clicked: if standing on a window, wake immediately and follow the drag (normally stays on the slow tick)
       guard let self else { return }
-      var onWindow = self.floor?.owner.hasPrefix("w") == true
-      if case .hang = self.act { onWindow = true }
-      if onWindow { self.lastRide = 0; self.tick() }
+      if self.grip?.hasPrefix("w") == true { self.lastRide = 0; self.tick() }
     }
     listenForVisits()
     poll(); refreshFloors(force: true); applyLevel()
@@ -982,7 +980,7 @@ final class Pet: NSObject, NSMenuDelegate {
     schedule(1.0 / 60)
   }
   var slideStop: CGFloat = 0
-  var hangOwner = "", hangY: CGFloat = 0
+  var hangOwner = "", hangY: CGFloat = 0, sideOwner = ""
   // When called to the top, to the visible floor (bottom of the screen)
   func goVisible() {
     refreshFloors(force: true)
@@ -1258,7 +1256,7 @@ final class Pet: NSObject, NSMenuDelegate {
           edgeHop(to: CGPoint(x: dir > 0 ? f.x1 + halfW * 0.45 : f.x0 - halfW * 0.45, y: f.y - CGFloat(GY + 1 - lastCanvas.top) * ds), then: .hang(f.owner, dir), dur: 0.3, peak: 6) }
         else if r < 0.55 { wobbleUntil = t + 0.4; act = .peek(dir); actUntil = t + 1.6 }                       // Look down
         else if r < 0.8 && mood != .work { wobbleUntil = t + 0.35; actUntil = t + 0.3 + .random(in: 5...10); edgeHop(to: CGPoint(x: dir > 0 ? f.x1 - 2 * scale : f.x0 + 2 * scale, y: f.y), then: .sitEdge(dir), floor: f.id, dur: 0.22, peak: 5) }   // Hop sideways to the edge and sit (this used to move 24pt at a time)
-        else { slideStop = f.bottom; edgeHop(to: CGPoint(x: dir > 0 ? f.x1 + halfW + 1 : f.x0 - halfW - 1, y: f.y - 4 * scale), then: f.y - f.bottom <= 260 && Bool.random() ? .descend(dir) : .slide(dir), dur: 0.28, peak: 8) }   // Climbing down with hands and feet is only for low walls (slide if high)   // Hop out past the corner, then grab the side
+        else { slideStop = f.bottom; sideOwner = f.owner; edgeHop(to: CGPoint(x: dir > 0 ? f.x1 + halfW + 1 : f.x0 - halfW - 1, y: f.y - 4 * scale), then: f.y - f.bottom <= 260 && Bool.random() ? .descend(dir) : .slide(dir), dur: 0.28, peak: 8) }   // Climbing down with hands and feet is only for low walls (slide if high)   // Hop out past the corner, then grab the side
       }
       if case .walk = act, t > actUntil { decide() }
     case let .roll(dir):
@@ -1296,6 +1294,7 @@ final class Pet: NSObject, NSMenuDelegate {
       guard let f = floors.first(where: { $0.id == id }) else { act = .fall; break }
       if climbFrom == nil { climbFrom = pos.y; climbRestAt = f.y - pos.y > 240 ? pos.y + min(f.y - pos.y, 1000) * .random(in: 0.4...0.6) : .infinity }
       if pos.y >= climbRestAt { climbRestAt = f.y - pos.y > 450 ? pos.y + .random(in: 400...600) : .infinity; climbRestUntil = t + .random(in: 1.0...1.6); if chatty >= 2, Bool.random(), showing == nil, t - lastChat > 4 { say(any(T(["헥헥…", "조금만 쉬고…", "영차…!"], ["Huff, puff...", "Quick breather...", "Nnngh... hup!"])), t) } }
+      holdSide(f.rect, left: side > 0, dt)
       if t >= climbRestUntil { pos.y += 110 * CGFloat(dt) }                            // On a high wall, hang halfway to catch its breath
       if pos.y >= f.y {
         pos.y = f.y                                                                  // Heave over the top edge, then hop once it is on top
@@ -1346,12 +1345,14 @@ final class Pet: NSObject, NSMenuDelegate {
           act = .jump(pos, CGPoint(x: min(max(m.x, f.x0 + halfW), f.x1 - halfW), y: pos.y), t, 0.6)
         } else { decide() }                                                         // The cursor has gone away
       }
-    case .descend:
+    case let .descend(dir):
+      if let f = floors.first(where: { $0.owner == sideOwner }) { holdSide(f.rect, left: dir < 0, dt) }
       if t >= climbRestUntil { pos.y -= 55 * CGFloat(dt) }
       if Double.random(in: 0...1) < dt / 6 { climbRestUntil = t + 0.6 }                // Occasionally hesitate
       if pos.y <= slideStop + 4 * scale { vel = .init(dx: 0, dy: 0); act = .fall }      // Hop down from the bottom edge
       if let f = floors.filter({ $0.y <= pos.y + 3 && $0.y >= pos.y - 6 && pos.x >= $0.x0 && pos.x <= $0.x1 }).max(by: { $0.y < $1.y }) { pos.y = f.y; floorID = f.id; landUntil = t + 0.14; dustT0 = t; decide() }
-    case .slide:                                                                     // Side slide: speeds up like falling (slightly less from rubbing the wall); on reaching the bottom edge it falls at that speed
+    case let .slide(dir):                                                            // Side slide: speeds up like falling (slightly less from rubbing the wall); on reaching the bottom edge it falls at that speed
+      if let f = floors.first(where: { $0.owner == sideOwner }) { holdSide(f.rect, left: dir < 0, dt) }
       vel.dx = 0; vel.dy = max(-1100, min(vel.dy, -60) - 1900 * CGFloat(dt))
       let ny = pos.y + vel.dy * CGFloat(dt)
       if let f = floors.filter({ $0.y <= pos.y + 3 && $0.y >= ny - 0.5 && pos.x >= $0.x0 && pos.x <= $0.x1 }).max(by: { $0.y < $1.y }) {
@@ -1408,12 +1409,24 @@ final class Pet: NSObject, NSMenuDelegate {
     let w = list.filter { $0.mood == .work }, e = Date().timeIntervalSince1970
     return w.count >= 3 || w.contains { e - $0.since > 15 * 60 }
   }
-  /// If the user moves the window it is standing (or hanging) on, ride along. A hard shake makes it lose its grip, and if the window closes or goes down it is startled and falls
+  /// The window or widget it is holding on to: standing on it, hanging from it, or on its side (climbing up, climbing or sliding down)
+  var grip: String? {
+    switch act {
+    case .hang(let o, _): return o
+    case .climb(let id, _): return String(id.prefix { $0 != ":" })
+    case .descend, .slide: return sideOwner
+    default: return floor?.owner
+    }
+  }
+  /// On a side: stay right against it (a rescan, or resizing the window from that edge, moves the side without a ride step)
+  func holdSide(_ R: CGRect, left: Bool, _ dt: Double) {
+    let off = (left ? R.minX - halfW - 1 : R.maxX + halfW + 1) - pos.x
+    if R != .zero, abs(off) < 120 { pos.x += max(-900 * CGFloat(dt), min(900 * CGFloat(dt), off)) }
+  }
+  /// If the user moves the window it is standing, hanging or climbing on, ride along. A hard shake makes it lose its grip, and if the window closes or goes down it is startled and falls
   func stepRide(_ t: Double) {
-    var owner = floor?.owner
-    if case .hang(let o, _) = act { owner = o }
-    guard let o = owner, o.first == "w", let num = UInt32(o.dropFirst()) else { rideOwner = ""; dragMouse = nil; return }
-    if NSEvent.pressedMouseButtons & 1 != 0, t < rideUntil, rideOwner == o, floor?.owner == o {   // Dragging the window with the mouse: the window moves exactly like the mouse; move along each tick by the mouse delta
+    guard let o = grip, o.first == "w", let num = UInt32(o.dropFirst()) else { rideOwner = ""; dragMouse = nil; return }
+    if NSEvent.pressedMouseButtons & 1 != 0, t < rideUntil, rideOwner == o {   // Dragging the window with the mouse: the window moves exactly like the mouse; move along each tick by the mouse delta
       let m = NSEvent.mouseLocation
       if let l = dragMouse, m != l {
         let dx = m.x - l.x, dy = m.y - l.y
@@ -1433,8 +1446,7 @@ final class Pet: NSObject, NSMenuDelegate {
       DispatchQueue.main.async {
         guard let self else { return }
         self.rideQuerying = false
-        var cur = self.floor?.owner; if case .hang(let ho, _) = self.act { cur = ho }
-        guard cur == o else { return }                                               // It was moved elsewhere in the meantime
+        guard self.grip == o else { return }                                               // It was moved elsewhere in the meantime
         self.applyRide(o: o, info: info, el: el, t: self.now)
       }
     }
@@ -1478,11 +1490,10 @@ final class Pet: NSObject, NSMenuDelegate {
     return true
   }
   var rideWatch: DispatchSourceTimer?, rideWatchNum: UInt32 = 0
-  /// While it stands or hangs on a window (awake), look at just that window 10 times a second off main (about 0.1 ms each) and wake the ride query the moment
+  /// While it stands, hangs or climbs on a window (awake), look at just that window 10 times a second off main (about 0.1 ms each) and wake the ride query the moment
   /// the window closes, hides or moves. On the slow standing tick the ride query ran once a second, so it stood in the air up to 0.4 s after its window closed (2026-12-02)
   func watchRide() {
-    var owner = floor?.owner; if case .hang(let o, _) = act { owner = o }
-    let num = owner.flatMap { $0.first == "w" ? UInt32($0.dropFirst()) : nil } ?? 0
+    let num = grip.flatMap { $0.first == "w" ? UInt32($0.dropFirst()) : nil } ?? 0
     let want: UInt32 = mood != .sleep && !screenLocked && !displaysAsleep ? num : 0
     guard want != rideWatchNum else { return }
     rideWatch?.cancel(); rideWatch = nil; rideWatchNum = want
@@ -1553,7 +1564,7 @@ final class Pet: NSObject, NSMenuDelegate {
   func shiftRide(_ o: String, _ dx: CGFloat, _ dy: CGFloat, _ t: Double, smooth: Bool) {
     shiftFloors(o, dx, dy)
     let si = screenIdx(pos)
-    pos.x += dx; pos.y += dy; hangY += dy
+    pos.x += dx; pos.y += dy; hangY += dy; slideStop += dy; climbRestAt += dy
     if smooth, hypot(dx, dy) < 120 { rideOff.dx -= dx; rideOff.dy -= dy }      // Leave the visible position alone and chase briefly (immediately if moved too far)
     if let si, si < screenFrames.count, screenIdx(pos) == nil || !screenFrames.contains(where: { $0.insetBy(dx: halfW, dy: 0).contains(CGPoint(x: pos.x, y: pos.y + 1)) }) {
       let s = screenFrames[si]; pos.x = min(max(pos.x, s.minX + halfW), s.maxX - halfW)   // If the window goes off screen, let go at the edge
