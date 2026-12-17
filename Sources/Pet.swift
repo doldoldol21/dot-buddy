@@ -499,7 +499,7 @@ final class Pet: NSObject, NSMenuDelegate {
       DispatchQueue.main.async { [weak self] in self?.showMenu() }; return
     case "dive" where prof:                                                          // For testing: dive in and drop onto the window "w<number>" from above
       if floor != nil, let f = floors.first(where: { $0.owner == text && !$0.id.hasSuffix(":x") }) { dive(to: f) }
-    case "visit" where prof:                                                         // For testing: stand on the window "w<number>" and knock at once, whatever the day's count
+    case "visit" where prof:                                                         // For testing: stand on the window "w<number>" and knock at once, without waiting for it to feel like it
       refreshFloors(force: true)
       if let f = floors.first(where: { $0.owner == text && !$0.id.hasSuffix(":x") }) {
         pos = CGPoint(x: f.mid, y: f.y); vel = .init(dx: 0, dy: 0); floorID = f.id; act = .stand; actUntil = t + 4; chatUntil = t; chatQueue = []; visit.forced = true; lastTick = t
@@ -662,6 +662,7 @@ final class Pet: NSObject, NSMenuDelegate {
     guard let here = floor else { act = .fall; return }
     let t = now, r = Double.random(in: 0...1)
     if visitNext(t) { return }
+    maybeVisit(t)
     if let g = nextGoal { nextGoal = nil; if let f = floors.first(where: { $0.id == g }), goVia(f, dive: nextGoalDive) { return } }   // Next step on the stepping stones
     if calling, mood == .ask, callStep(t) { return }                              // on the way to the cursor to call about a question
     let widgets = nearMe(floors.filter(\.widget))                             // Visible widget or window top edge, starting with the screen the user is looking at

@@ -9,7 +9,7 @@ struct Visit {
   enum Step { case none, knocked, look, down, here, greeted }
   var step = Step.none, window = 0, until = 0.0
   var off = CGVector.zero, friendX: CGFloat = 0, backX: CGFloat = 0                // Spot from the window's bottom-left corner; friend's x and the way back from its left edge
-  var same = false, next = 0.0, again = 0.0, forced = false
+  var same = false, wish = 0.0, forced = false
   var floorID: String { "w\(window):visit:x" }                                     // ":x" keeps it out of every list of places to go; the first part is the owner, like other floors
   var side: Int { friendX < off.dx ? -1 : 1 }
   var active: Bool { step != .none && step != .knocked }
@@ -23,8 +23,8 @@ func parseWelcome(_ s: String, window: Int, rect: CGRect) -> (x: CGFloat, y: CGF
         x.isFinite, y.isFinite, f.isFinite, rect.contains(CGPoint(x: x, y: y)), f >= rect.minX, f <= rect.maxX else { return nil }
   return (CGFloat(x), CGFloat(y), CGFloat(f), j["chara"] as? String ?? "")
 }
-/// At most two visits a day, three hours apart
-func visitDue(now: Double, last: Double, today: Int) -> Bool { today < 2 && (now - last > 3 * 3600 || last > now) }
+/// How often it thinks of knocking, each time it picks something to do on top of a window: about once an hour on a window it often sits on. No daily limit: a visit is one of the things it just does now and then
+let VISIT_ODDS = 0.015
 
 extension Pet {
   var charaKey: String { chara.id.replacingOccurrences(of: "pack:", with: "") }
@@ -39,27 +39,23 @@ extension Pet {
     if prof { FileHandle.standardError.write("  VISIT \(step) w\(visit.window)\n".data(using: .utf8)!) }
     DistributedNotificationCenter.default().postNotificationName(VISIT_NAME, object: String(decoding: d, as: UTF8.self), userInfo: nil, deliverImmediately: true)
   }
-  private var visitsToday: Int {
-    let at = UD.double(forKey: "visitAt")
-    return at > 0 && Calendar.current.isDateInToday(Date(timeIntervalSince1970: at)) ? UD.integer(forKey: "visitN") : 0
-  }
   /// Awake, on top of a window, with nothing on its mind
   private var freeToVisit: Bool {
     guard mood != .ask, !calling, showing == nil, chatUntil <= now, chatQueue.isEmpty, !screenLocked, !away, graceUntil == 0, NSEvent.pressedMouseButtons == 0, rideOff == .zero,
           let f = floor, f.kind == .window, window.occlusionState.contains(.visible) else { return false }
     switch act { case .stand, .walk, .stroll, .hum, .cheer, .work: return true; default: return false }
   }
-  /// Every tick: knock when it is time, and notice when something else (a drag, a closed window) ended the visit
+  /// It picks its next action on top of a window: sometimes it feels like knocking too. The action goes on either way, so nothing shows when nobody answers
+  func maybeVisit(_ t: Double) {
+    if floor?.kind == .window, Double.random(in: 0..<1) < VISIT_ODDS { visit.wish = t + 1 }
+  }
+  /// Every tick: knock when it feels like it, and notice when something else (a drag, a closed window) ended the visit
   func stepVisit(_ t: Double) {
     switch visit.step {
     case .none:
-      guard visit.forced || t >= visit.next else { return }
-      visit.next = t + 1
-      guard freeToVisit, let f = floor, let num = Int(f.owner.dropFirst()) else { return }
-      // Once per stay: it is on a window for some ten seconds at a time, so a rare random check missed nearly every chance. The daily limit keeps visits rare
-      guard visit.forced || (num != visit.window || t >= visit.again) && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-              && visitDue(now: Date().timeIntervalSince1970, last: UD.double(forKey: "visitAt"), today: visitsToday) else { return }
-      visit.again = t + 60
+      guard visit.forced || t < visit.wish, freeToVisit, let f = floor, let num = Int(f.owner.dropFirst()),
+            visit.forced || !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+      visit.wish = 0
       visit.window = num; visit.step = .knocked; visit.until = t + 1.5; tell("knock")
     case .knocked: if t > visit.until { visit.step = .none }                         // Nobody answered
     case .look: if floor?.owner != "w\(visit.window)" { endVisit() }
@@ -109,8 +105,6 @@ extension Pet {
     }
   }
   private func arrive(_ t: Double) {
-    let today = visitsToday
-    UD.set(today + 1, forKey: "visitN"); UD.set(Date().timeIntervalSince1970, forKey: "visitAt")
     visit.step = .here; visit.until = t + 8; landUntil = t + 0.14; dustT0 = t
     if visit.same { startleUntil = t + 0.8 }                                         // Its own face
     tell("hello")

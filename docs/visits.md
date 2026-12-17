@@ -2,7 +2,7 @@
 
 If your Mac app shows a little character of its own, Dot Buddy's pet can drop in next to it, wave and leave. Your app has to answer first; with any other app nothing happens.
 
-A visit happens at most twice a day, three hours apart, and only while the pet is awake on top of your window with nothing to tell the user. It never happens with Reduce Motion on.
+A visit is one of the things the pet just does now and then, at random. It happens only while the pet is awake on top of your window with nothing to tell the user. It never happens with Reduce Motion on.
 
 ## Messages
 
