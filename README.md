@@ -79,13 +79,21 @@ Clicking the pet marks everything as seen. A finished session keeps its "done" s
 
 Requires macOS 13 or later.
 
-### One line (recommended)
+### Homebrew (recommended)
+
+```bash
+brew install --cask doldoldol21/tap/dot-buddy
+```
+
+The app isn't notarized, so macOS asks you to allow it once: see [First launch](#first-launch). `brew upgrade` updates it, and the app can also [update itself](#updates).
+
+### One line, without Homebrew
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dot-buddy/dot-buddy/main/install.sh | bash
 ```
 
-It downloads the latest release, checks its signature and puts the app in `~/Applications`. Because the download doesn't go through a browser, macOS opens it without the Gatekeeper prompt. Run it again to update; `DOTBUDDY_CLI=1` also installs the command-line tools. Read [install.sh](install.sh) first if you like; it's short.
+It downloads the latest release, checks its signature and puts the app in `~/Applications`. Because the download doesn't go through a browser, macOS opens it right away, without the first-launch steps below. Run it again to update; `DOTBUDDY_CLI=1` also installs the command-line tools. Read [install.sh](install.sh) first if you like; it's short.
 
 ### Build from source
 
@@ -103,29 +111,27 @@ open ~/Applications/"Dot Buddy.app"
 - The build downloads two pixel fonts (Galmuri and Neo둥근모, SIL OFL 1.1) and checks their checksums. Without network access it still builds and falls back to the system font.
 - If `python3` is installed, the build also draws the high-res built-in characters. Without it you get smaller code-drawn versions.
 
-### Homebrew
-
-```bash
-brew install --cask doldoldol21/tap/dot-buddy
-```
-
-The same unnotarized release zip, so the first launch needs the Gatekeeper steps below. The app updates itself after that (`brew upgrade --greedy` also works).
-
 ### Download a release
 
 Each [release](https://github.com/dot-buddy/dot-buddy/releases) has a universal `Dot-Buddy-<version>.zip`. Unzip it and move `Dot Buddy.app` to `~/Applications` or `/Applications`.
 
-Release builds are ad-hoc signed and **not notarized**, so macOS blocks the first launch:
+### First launch
+
+Release builds are signed with our own certificate but **not notarized** by Apple, so macOS blocks the first launch of an app that came from Homebrew or a browser:
 
 1. Open the app once. macOS says it can't verify it; click **Done**.
 2. Open **System Settings → Privacy & Security**, scroll to **Security**, and click **Open Anyway** next to "Dot Buddy". The button shows up for about an hour after you tried to open the app.
 3. Confirm with your login password.
+
+You do this once. Every release has the same signature, so macOS keeps your approval when Homebrew upgrades the app.
 
 On macOS 14 and earlier, Control-click the app and choose **Open** instead. If you'd rather not bypass Gatekeeper, build from source; locally built apps aren't quarantined.
 
 ## Updates
 
 Release builds update themselves. Turn on **Update Automatically** in the right-click menu (it's offered on first launch): every 6 hours the pet checks GitHub, and when a new version is out it downloads it, checks its Ed25519 signature and bundle, and swaps it in when no bubble or notice is on screen (about a second; after an hour of waiting it swaps anyway), then says hello from the new version. **Check for Updates…** does the same on demand and installs right away. The previous version goes to the Trash.
+
+If you installed with Homebrew, `brew upgrade` works too. The two don't get in each other's way: Homebrew notices when the app has already updated itself.
 
 Apps built from source never replace themselves; they just tell you a new version exists (`git pull && ./build.sh`).
 
@@ -242,7 +248,7 @@ The full guide, with every motion name and the `chara.json` format, is in [CHARA
 | Bubble text uses the system font or shows boxes | The font download failed during the build. Rebuild with network access. |
 | Characters look small and simple | `python3` wasn't found at build time. Install it and rebuild. |
 | My character doesn't show up | Run `"$DOTBUDDY" --charas` to see what loaded. Check frame sizes against [CHARACTERS.md](CHARACTERS.md). |
-| "Dot Buddy can't be opened" | See the Gatekeeper steps under [Download a release](#download-a-release), or install with the [one-line installer](#one-line-recommended), which avoids the prompt. |
+| "Dot Buddy can't be opened" | Follow [First launch](#first-launch), or install with the [one-line installer](#one-line-without-homebrew), which avoids the prompt. |
 | I want it gone | Quit from the menu, delete the app and `~/Library/Application Support/DotBuddy/`. Settings live in `defaults` under `io.github.doldoldol21.dot-buddy`. |
 
 ## Contributing

@@ -74,13 +74,21 @@
 
 macOS 13 이상이 필요해요.
 
-### 한 줄 설치(추천)
+### Homebrew(추천)
+
+```bash
+brew install --cask doldoldol21/tap/dot-buddy
+```
+
+공증을 받지 않은 앱이라 처음 한 번은 직접 허용해야 해요. 방법은 [처음 열 때](#처음-열-때)에 있어요. 업데이트는 `brew upgrade` 로 하면 되고, 앱이 [스스로 업데이트](#업데이트)하게 둬도 돼요.
+
+### Homebrew 없이 한 줄로
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dot-buddy/dot-buddy/main/install.sh | bash
 ```
 
-최신 릴리스를 받아 서명을 확인하고 `~/Applications` 에 넣어요. 브라우저로 받은 게 아니라서 macOS 가 '그래도 열기' 없이 바로 열어요. 다시 돌리면 업데이트되고, `DOTBUDDY_CLI=1` 을 붙이면 명령줄 도구도 깔아요. 짧은 스크립트라 [install.sh](install.sh) 를 먼저 읽어 봐도 돼요.
+최신 릴리스를 받아 서명을 확인하고 `~/Applications` 에 넣어요. 브라우저로 받은 게 아니라서 아래 '처음 열 때' 절차 없이 바로 열려요. 다시 돌리면 업데이트되고, `DOTBUDDY_CLI=1` 을 붙이면 명령줄 도구도 깔아요. 짧은 스크립트라 [install.sh](install.sh) 를 먼저 읽어 봐도 돼요.
 
 ### 소스로 빌드하기
 
@@ -98,29 +106,27 @@ open ~/Applications/"Dot Buddy.app"
 - 빌드할 때 도트 글꼴 두 가지(갈무리, Neo둥근모, SIL OFL 1.1)를 받아서 체크섬을 확인해요. 인터넷이 안 되면 시스템 글꼴로 빌드돼요.
 - `python3` 가 있으면 고화질 기본 캐릭터도 그려 넣어요. 없으면 코드로 그린 작은 그림으로 나와요.
 
-### Homebrew
-
-```bash
-brew install --cask doldoldol21/tap/dot-buddy
-```
-
-같은 릴리스 zip(공증 안 됨)이라 처음 열 때는 아래 '그래도 열기' 절차가 필요해요. 그 뒤로는 앱이 스스로 업데이트해요(`brew upgrade --greedy` 도 돼요).
-
 ### 릴리스 받기
 
 [릴리스](https://github.com/dot-buddy/dot-buddy/releases)마다 유니버설 `Dot-Buddy-<버전>.zip` 이 있어요. 압축을 풀고 `Dot Buddy.app` 을 `~/Applications` 나 `/Applications` 로 옮기세요.
 
-릴리스 빌드는 임시(ad-hoc) 서명만 했고 **공증을 받지 않아서**, 처음 열 때 macOS 가 막아요.
+### 처음 열 때
+
+릴리스 빌드는 직접 만든 인증서로 서명했고 Apple **공증은 받지 않았어요**. 그래서 Homebrew 나 브라우저로 받은 앱은 처음 열 때 macOS 가 막아요.
 
 1. 앱을 한 번 열어요. 확인할 수 없다는 창이 뜨면 **완료**를 눌러요.
 2. **시스템 설정 → 개인정보 보호 및 보안**을 열고 **보안** 항목까지 내려가서 "Dot Buddy" 옆의 **그래도 열기**를 눌러요. 이 버튼은 앱을 열어 본 뒤 한 시간쯤만 보여요.
 3. 로그인 암호로 확인해요.
+
+한 번만 하면 돼요. 릴리스마다 서명이 같아서, Homebrew 로 업데이트해도 허용한 상태가 이어져요.
 
 macOS 14 이하에서는 앱을 Control-클릭하고 **열기**를 고르면 돼요. Gatekeeper 를 우회하고 싶지 않다면 소스로 빌드하세요. 직접 빌드한 앱은 격리 표시가 붙지 않아요.
 
 ## 업데이트
 
 릴리스로 받은 앱은 스스로 업데이트해요. 오른쪽 클릭 메뉴의 **자동으로 업데이트**를 켜면(처음 켤 때도 물어봐요) 6시간마다 GitHub 를 보고, 새 업데이트가 있으면 받아서 Ed25519 서명과 앱 묶음을 확인한 뒤 말풍선이나 알림이 떠 있지 않을 때 바꿔 끼우고 다시 켜요(1초 남짓, 한 시간을 기다려도 계속 떠 있으면 그냥 바꿔요). **업데이트 확인…** 은 바로 확인하고, 새 버전이 있으면 바로 깔아요. 이전 버전은 휴지통으로 가요.
+
+Homebrew 로 깔았으면 `brew upgrade` 로 업데이트해도 돼요. 앱이 먼저 스스로 업데이트했으면 Homebrew 가 알아보니 둘을 같이 써도 괜찮아요.
 
 소스로 빌드한 앱은 스스로 바뀌지 않고 새 업데이트가 나왔다고만 알려 줘요(`git pull && ./build.sh`).
 
@@ -237,7 +243,7 @@ Codex CLI, Gemini CLI, Cursor, opencode, Aider 설정은 [docs/agents.md](docs/a
 | 말풍선 글자가 시스템 글꼴이거나 네모로 나와요 | 빌드 때 글꼴을 못 받았어요. 인터넷이 되는 곳에서 다시 빌드하세요. |
 | 캐릭터가 작고 단순해요 | 빌드 때 `python3` 를 못 찾았어요. 설치하고 다시 빌드하세요. |
 | 내 캐릭터가 안 보여요 | `"$DOTBUDDY" --charas` 로 불러온 목록을 보고, 칸 크기를 [CHARACTERS.ko.md](CHARACTERS.ko.md)와 맞춰 보세요. |
-| "Dot Buddy 을(를) 열 수 없습니다" | [릴리스 받기](#릴리스-받기)의 Gatekeeper 순서를 따라 하거나, 이 확인이 뜨지 않는 [한 줄 설치](#한-줄-설치추천)로 깔아요. |
+| "Dot Buddy 을(를) 열 수 없습니다" | [처음 열 때](#처음-열-때) 순서를 따라 하거나, 이 확인이 뜨지 않는 [한 줄 설치](#homebrew-없이-한-줄로)로 깔아요. |
 | 지우고 싶어요 | 메뉴에서 종료하고, 앱과 `~/Library/Application Support/DotBuddy/` 를 지우세요. 설정은 `defaults` 의 `io.github.doldoldol21.dot-buddy` 에 있어요. |
 
 ## 기여하기
