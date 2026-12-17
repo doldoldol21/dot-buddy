@@ -4,8 +4,8 @@ contact_links:
     url: https://github.com/dot-buddy/characters/issues/new/choose
     about: Community characters live in dot-buddy/characters.
   - name: Security issue
-    url: https://github.com/doldoldol21/dot-buddy/security/advisories/new
+    url: https://github.com/dot-buddy/dot-buddy/security/advisories/new
     about: Please report security problems privately.
   - name: Questions and ideas
-    url: https://github.com/doldoldol21/dot-buddy/discussions
+    url: https://github.com/dot-buddy/dot-buddy/discussions
     about: Ask a question or share a character you made.

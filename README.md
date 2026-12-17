@@ -82,7 +82,7 @@ Requires macOS 13 or later.
 ### One line (recommended)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/doldoldol21/dot-buddy/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/dot-buddy/dot-buddy/main/install.sh | bash
 ```
 
 It downloads the latest release, checks its signature and puts the app in `~/Applications`. Because the download doesn't go through a browser, macOS opens it without the Gatekeeper prompt. Run it again to update; `DOTBUDDY_CLI=1` also installs the command-line tools. Read [install.sh](install.sh) first if you like; it's short.
@@ -92,7 +92,7 @@ It downloads the latest release, checks its signature and puts the app in `~/App
 You need the Xcode Command Line Tools (`xcode-select --install`). Nothing else.
 
 ```bash
-git clone https://github.com/doldoldol21/dot-buddy.git
+git clone https://github.com/dot-buddy/dot-buddy.git
 cd dot-buddy
 ./build.sh                 # builds for this Mac and installs ~/Applications/Dot Buddy.app
 open ~/Applications/"Dot Buddy.app"
@@ -113,7 +113,7 @@ The same unnotarized release zip, so the first launch needs the Gatekeeper steps
 
 ### Download a release
 
-Each [release](https://github.com/doldoldol21/dot-buddy/releases) has a universal `Dot-Buddy-<version>.zip`. Unzip it and move `Dot Buddy.app` to `~/Applications` or `/Applications`.
+Each [release](https://github.com/dot-buddy/dot-buddy/releases) has a universal `Dot-Buddy-<version>.zip`. Unzip it and move `Dot Buddy.app` to `~/Applications` or `/Applications`.
 
 Release builds are ad-hoc signed and **not notarized**, so macOS blocks the first launch:
 

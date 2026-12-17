@@ -126,12 +126,12 @@ def clean(s):
 def comment(found, scope):
     lines = [MARK, "### Pre-check", ""]
     if scope and scope[0] == "no":
-        found = [("Scope", "A small model read this and thinks it may be outside [What Dot Buddy is for](https://github.com/doldoldol21/dot-buddy/blob/main/CONTRIBUTING.md#what-dot-buddy-is-for)"
+        found = [("Scope", "A small model read this and thinks it may be outside [What Dot Buddy is for](https://github.com/dot-buddy/dot-buddy/blob/main/CONTRIBUTING.md#what-dot-buddy-is-for)"
                   + (f": _{scope[1].rstrip('.')}_" if scope[1] else "") + ". A maintainer will decide; if it's a misread, a sentence in the description helps.")] + found
     if not found:
-        lines.append("Nothing to flag against [CONTRIBUTING.md](https://github.com/doldoldol21/dot-buddy/blob/main/CONTRIBUTING.md). Thanks!")
+        lines.append("Nothing to flag against [CONTRIBUTING.md](https://github.com/dot-buddy/dot-buddy/blob/main/CONTRIBUTING.md). Thanks!")
     else:
-        lines.append("A few things to look at against [CONTRIBUTING.md](https://github.com/doldoldol21/dot-buddy/blob/main/CONTRIBUTING.md). They're hints, not blockers:")
+        lines.append("A few things to look at against [CONTRIBUTING.md](https://github.com/dot-buddy/dot-buddy/blob/main/CONTRIBUTING.md). They're hints, not blockers:")
         lines.append("")
         lines += [f"- **{t}.** {d}" for t, d in found]
     lines += ["", "<sub>Automatic, updated on every push. The scope check is a small local model and can be wrong.</sub>"]

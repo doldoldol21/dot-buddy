@@ -11,7 +11,7 @@
 import AppKit
 import CryptoKit
 
-let UPDATE_REPO = "doldoldol21/dot-buddy"
+let UPDATE_REPO = "dot-buddy/dot-buddy"
 let UPDATE_PUBLIC_KEY = "+p0c918w8SdmzAoRqYqOnPlaaz9DxZsbScurt1vKhp0="
 
 var APP_VERSION: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.0.0" }

@@ -11,7 +11,7 @@ project's own changes (CI, docs, tests) after. A commit from a pull request cred
 """
 import json, os, re, subprocess, sys
 
-REPO = os.environ.get("REPO", "doldoldol21/dot-buddy")
+REPO = os.environ.get("REPO", "dot-buddy/dot-buddy")
 APP = ("Sources/", "charas/", "build.sh", "install.sh", "VERSION")      # what ends up in the app or its install
 BUMP = re.compile(r"^Dot Buddy \d+\.\d+\.\d+$")
 PR = re.compile(r"\s*\(#(\d+)\)$")

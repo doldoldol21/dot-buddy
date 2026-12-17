@@ -10,7 +10,7 @@ dot-buddy/characters (packs/index.json), in the order their first pack was added
 import base64, json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-REPO = os.environ.get("REPO", "doldoldol21/dot-buddy")
+REPO = os.environ.get("REPO", "dot-buddy/dot-buddy")
 CHARACTERS = "dot-buddy/characters"
 START, END = "<!-- contributors:start -->", "<!-- contributors:end -->"
 PER_ROW = 7

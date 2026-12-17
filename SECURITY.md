@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security issues privately through GitHub's private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability** (<https://github.com/doldoldol21/dot-buddy/security/advisories/new>). Don't open a public issue for a security problem.
+Please report security issues privately through GitHub's private vulnerability reporting: open the repository's **Security** tab and choose **Report a vulnerability** (<https://github.com/dot-buddy/dot-buddy/security/advisories/new>). Don't open a public issue for a security problem.
 
 Include the Dot Buddy version (`DotBuddy --version`), your macOS version, and steps to reproduce. This is a volunteer project; we aim to reply within a week. Fixes go into the next release, and the advisory is published once a fixed build is available.
 

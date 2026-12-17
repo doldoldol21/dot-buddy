@@ -77,7 +77,7 @@ macOS 13 이상이 필요해요.
 ### 한 줄 설치(추천)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/doldoldol21/dot-buddy/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/dot-buddy/dot-buddy/main/install.sh | bash
 ```
 
 최신 릴리스를 받아 서명을 확인하고 `~/Applications` 에 넣어요. 브라우저로 받은 게 아니라서 macOS 가 '그래도 열기' 없이 바로 열어요. 다시 돌리면 업데이트되고, `DOTBUDDY_CLI=1` 을 붙이면 명령줄 도구도 깔아요. 짧은 스크립트라 [install.sh](install.sh) 를 먼저 읽어 봐도 돼요.
@@ -87,7 +87,7 @@ curl -fsSL https://raw.githubusercontent.com/doldoldol21/dot-buddy/main/install.
 Xcode 명령줄 도구(`xcode-select --install`)만 있으면 돼요.
 
 ```bash
-git clone https://github.com/doldoldol21/dot-buddy.git
+git clone https://github.com/dot-buddy/dot-buddy.git
 cd dot-buddy
 ./build.sh                 # 이 맥에 맞게 빌드해서 ~/Applications/Dot Buddy.app 에 설치
 open ~/Applications/"Dot Buddy.app"
@@ -108,7 +108,7 @@ brew install --cask doldoldol21/tap/dot-buddy
 
 ### 릴리스 받기
 
-[릴리스](https://github.com/doldoldol21/dot-buddy/releases)마다 유니버설 `Dot-Buddy-<버전>.zip` 이 있어요. 압축을 풀고 `Dot Buddy.app` 을 `~/Applications` 나 `/Applications` 로 옮기세요.
+[릴리스](https://github.com/dot-buddy/dot-buddy/releases)마다 유니버설 `Dot-Buddy-<버전>.zip` 이 있어요. 압축을 풀고 `Dot Buddy.app` 을 `~/Applications` 나 `/Applications` 로 옮기세요.
 
 릴리스 빌드는 임시(ad-hoc) 서명만 했고 **공증을 받지 않아서**, 처음 열 때 macOS 가 막아요.
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Dot Buddy one-line installer:
-#   curl -fsSL https://raw.githubusercontent.com/doldoldol21/dot-buddy/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/dot-buddy/dot-buddy/main/install.sh | bash
 #
 # Downloads the latest signed release, checks its Ed25519 signature, and puts "Dot Buddy.app" in ~/Applications.
 # Files downloaded with curl carry no quarantine flag, so macOS opens the app without the "Open Anyway" detour.
@@ -13,7 +13,7 @@
 #   DOTBUDDY_NO_OPEN=1            don't launch the app at the end
 set -euo pipefail
 
-REPO="doldoldol21/dot-buddy"
+REPO="dot-buddy/dot-buddy"
 DEST="${DOTBUDDY_DEST:-$HOME/Applications}"
 APP="$DEST/Dot Buddy.app"
 
